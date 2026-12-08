@@ -5,6 +5,12 @@ const hashView = (location.hash.match(/^#\/?(teacher|admin)$/) || [])[1];
 const view = hashView || (path.endsWith('/teacher') ? 'teacher' : path.endsWith('/admin') ? 'admin' : 'game');
 const mount = document.getElementById('app');
 
+// '첫 화면으로'·로그아웃: 학생 세션이 남아 있어도 첫 화면(로고·활동 시작)을 보여 줌
+window.tcHome = () => { try { sessionStorage.setItem('tc_home', '1'); } catch { /* 무시 */ } window.tcGo('/'); };
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href="/"]');
+  if (a) { try { sessionStorage.setItem('tc_home', '1'); } catch { /* 무시 */ } }
+}, true);
 window.tcGo = (p) => {
   if (window.TC_DEMO) { location.hash = p === '/' ? '' : p.slice(1); location.reload(); } else location.href = p;
 };

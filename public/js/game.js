@@ -81,7 +81,7 @@ function confirmLogout() {
     </div></div>`);
   const close = modal(p);
   p.querySelector('#outNo').addEventListener('click', () => { sfx.tap(); close(); });
-  p.querySelector('#outYes').addEventListener('click', () => { close(); doLogout('entry'); });
+  p.querySelector('#outYes').addEventListener('click', () => { close(); doLogout('start'); });
 }
 
 // 화면마다 어울리는 배경 음악
@@ -1042,5 +1042,7 @@ export async function startGame(el) {
   try { await refresh(); } catch { S.st = null; }
   loading(false);
   history.replaceState({ g: 'start', p: {} }, '');
-  if (S.st) nextScreenAfterLogin(); else routes.start({});
+  let home = false;
+  try { home = sessionStorage.getItem('tc_home') === '1'; sessionStorage.removeItem('tc_home'); } catch { /* 무시 */ }
+  if (S.st && !home) nextScreenAfterLogin(); else routes.start({});
 }

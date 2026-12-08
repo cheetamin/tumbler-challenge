@@ -10,7 +10,7 @@ function login(root, err = '') {
     <div style="position:relative;margin-top:14px"><img class="buddy l" src="/assets/characters/green_medal.png" alt="">
     <form class="t-card" id="f"><h2 style="--ico:url(/assets/icons/lock.png)">관리자 확인</h2><label class="t-lb" for="pw">관리자 비밀번호</label><input class="t-in" id="pw" type="password" autocomplete="current-password">
     <div id="m">${err ? `<div class="t-msg err">${esc(err)}</div>` : ''}</div><div class="t-row" style="justify-content:center"><button class="t-btn pri" style="min-width:200px"><span>들어가기 ▶</span></button></div></form></div>
-    <nav class="t-foot-links"><a href="/"><img src="/assets/icons/arrow_back.png" alt="">학생 화면으로</a><a href="/teacher"><img src="/assets/icons/home_school.png" alt="">선생님 관리실</a></nav></div></div>`);
+    <nav class="t-foot-links"><a href="/"><img src="/assets/icons/arrow_back.png" alt="">첫 화면으로</a><a href="/teacher"><img src="/assets/icons/home_school.png" alt="">선생님 관리실</a></nav></div></div>`);
   root.appendChild(w);
   w.querySelector('#f').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -42,7 +42,7 @@ async function show(root) {
     </table></div></div>
     ${fbBlock('student', '학생 만족도 조사')}${fbBlock('teacher', '선생님 만족도 조사')}
   </div>`));
-  root.querySelector('#out').addEventListener('click', async () => { await api.post('/api/admin/logout').catch(() => {}); login(root); });
+  root.querySelector('#out').addEventListener('click', async () => { await api.post('/api/admin/logout').catch(() => {}); window.tcHome(); });
 }
 
 export async function startAdmin(root) {

@@ -66,7 +66,7 @@ function renderEntry(mode = 'login') {
         <button type="button" class="t-try-opt" id="exS"><img src="/assets/characters/green_wave.png" alt=""><b>학생 화면 예시</b><span>모험 지도·오늘 기록 쓰기·친구들·정원</span></button>
       </div><div id="exM"></div>
     </div>
-    <nav class="t-foot-links"><a href="/"><img src="/assets/icons/arrow_back.png" alt="">학생 화면으로</a><a href="/admin"><img src="/assets/icons/medal.png" alt="">전체 관리자</a></nav>
+    <nav class="t-foot-links"><a href="/"><img src="/assets/icons/arrow_back.png" alt="">첫 화면으로</a><a href="/admin"><img src="/assets/icons/medal.png" alt="">전체 관리자</a></nav>
   </div></div>`);
   root.appendChild(w);
   w.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => renderEntry(b.dataset.m)));
@@ -169,7 +169,7 @@ function renderDash(tab = 'home') {
     wrap.querySelector('#exOut').addEventListener('click', async () => { await api.post('/api/logout', { role: 'teacher' }).catch(() => {}); renderEntry('new'); });
   }
   root.querySelectorAll('.t-nav button').forEach((b) => b.addEventListener('click', () => renderDash(b.dataset.t)));
-  root.querySelector('#out').addEventListener('click', async () => { await api.post('/api/logout', { role: 'teacher' }).catch(() => {}); renderEntry(); });
+  root.querySelector('#out').addEventListener('click', async () => { await api.post('/api/logout', { role: 'teacher' }).catch(() => {}); window.tcHome(); });
   root.querySelector('#copy').addEventListener('click', async () => {
     const txt = `[용기내 챌린지] 휴대폰으로 ${joinUrl(d.class.code)} 에 들어가서 [활동 시작] → 반 코드 ${d.class.code} → 내 이름 고르기`;
     try { await navigator.clipboard.writeText(txt); alert('복사했어요!\n\n' + txt); } catch { prompt('아래 문구를 복사해 주세요.', txt); }

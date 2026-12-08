@@ -318,7 +318,7 @@ const TABS = [
 ];
 routes.main = ({ tab = 'map' } = {}) => {
   S.tab = tab;
-  const bgs = { map: 'map_square', journal: 'school_courtyard', friends: 'friends_bench', garden: 'map_square' };
+  const bgs = { map: 'map_square', journal: 'school_courtyard', friends: 'friends_bench', garden: 'garden_empty' };
   const s = screen(`main has-tabs tab-${tab}`, BG(bgs[tab]));
   const me = S.st.me, c = S.st.counts;
   const hud = h(`<div class="hud">
@@ -765,8 +765,11 @@ function tabFriends(s) {
 // ---------------------------------------------------------------- 9. 우리 반 정원
 function tabGarden(s) {
   const sc = h(`<div class="scr-scroll">
-    <div class="banner small"><h1>우리 반<br>지구 지킴이 정원</h1></div>
-    <div class="ribbon cream" style="font-size:14px">우리 반의 에코 실천이 모여<br>지구를 푸르게 만드는 특별한 정원이에요!</div>
+    <div class="scene-block garden">
+      <div class="banner small"><h1>우리 반<br>지구 지킴이 정원</h1></div>
+      <div class="ribbon cream" style="font-size:14px">우리 반의 에코 실천이 모여<br>지구를 푸르게 만드는 특별한 정원이에요!</div>
+      <div id="gs" style="min-height:330px"></div>
+    </div>
     <div id="g"><div class="empty" style="color:#fff">정원을 둘러보는 중…</div></div>
   </div>`);
   s.appendChild(sc);
@@ -777,7 +780,7 @@ function tabGarden(s) {
       const stage = gardenStage(g.percent);
       const treeW = [0, 110, 170, 240, 320][stage];
       const leaves = Math.round(g.percent / 10);
-      box.innerHTML = `
+      const stageHtml = `
         <div class="garden-stage">
           <div class="ground"></div>
           ${stage >= 3 ? `<img class="sparkle world" src="${A('world/sparkles.png')}" style="left:14%;top:16%" alt=""><img class="sparkle world" src="${A('world/sparkles.png')}" style="right:12%;top:28%;animation-delay:.8s" alt="">` : ''}
@@ -787,7 +790,9 @@ function tabGarden(s) {
           <img class="friend spr" src="${CHAR('pink_idle')}" style="left:2%" alt="">
           <img class="friend spr bob" src="${CHAR(`${S.st.me.avatar || 'green'}_idle`)}" style="left:20%;bottom:2px;width:100px;z-index:2" alt="">
           <img class="friend spr" src="${CHAR('blue_idle')}" style="right:2%" alt="">
-        </div>
+        </div>`;
+      sc.querySelector('#gs').outerHTML = stageHtml;
+      box.innerHTML = `
         <div class="panel" style="margin-top:-10px">
           <p class="q-title" style="margin:0">지금 우리 정원: <b>${STAGE_NAMES[stage]}</b></p>
           <div class="tally wide">
@@ -852,11 +857,13 @@ routes.complete = ({ fresh } = {}) => {
   const st = S.st;
   const s = screen('complete', BG('celebration_podium'));
   const sc = h(`<div class="scr-scroll">
-    <div class="topbar" style="padding-top:0"><button type="button" class="icon-btn" id="home" aria-label="모험 지도로"><img class="ico" src="${ICON('map_flag')}" alt=""></button><div class="ttl"></div><div class="spacer"></div></div>
-    <div class="banner"><h1>지구 지킴이<br>모험 완료!</h1></div>
-    <div class="complete-stage"><div class="podium"></div>
-      <img class="hero spr" src="${pose(st.me.avatar, 'medal')}" alt="메달을 든 텀블러">
-      ${st.me.avatar && st.me.avatar !== 'green' ? `<img class="medal ico" src="${ICON('medal')}" alt="">` : ''}
+    <div class="scene-block podium">
+      <div class="topbar" style="padding-top:0"><button type="button" class="icon-btn" id="home" aria-label="모험 지도로"><img class="ico" src="${ICON('map_flag')}" alt=""></button><div class="ttl"></div><div class="spacer"></div></div>
+      <div class="banner"><h1>지구 지킴이<br>모험 완료!</h1></div>
+      <div class="complete-stage"><div class="podium"></div>
+        <img class="hero spr" src="${pose(st.me.avatar, 'medal')}" alt="메달을 든 텀블러">
+        ${st.me.avatar && st.me.avatar !== 'green' ? `<img class="medal ico" src="${ICON('medal')}" alt="">` : ''}
+      </div>
     </div>
     <div class="panel" style="margin-top:-14px">
       <div class="tally">

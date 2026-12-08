@@ -527,3 +527,10 @@ input[type=range] { width: 100%; accent-color: var(--leaf); height: 32px; }
 .map-badge span { margin-top: -6px; background: var(--forest); color: #fff; font-family: var(--f-title); font-weight: 700; font-size: 12px; letter-spacing: -.5px; padding: 3px 8px; white-space: nowrap; box-shadow: 0 0 0 2px #fffbe9, 0 0 0 4px var(--forest-dark); }
 .tab-map .map-wrap { margin-top: 0; }
 .tab-map .map-tip { left: 132px; }
+
+/* 제목과 장면을 한 장의 배경으로 이어 붙이기 (정원·모험 완료) */
+.scene-block { position: relative; margin: calc(-10px - var(--safe-t)) -14px 0; padding-top: calc(10px + var(--safe-t)); background-size: cover; background-position: center bottom; background-repeat: no-repeat; }
+.scene-block.garden { background-image: url('../assets/backgrounds/garden_empty.webp'); }
+.scene-block.podium { background-image: url('../assets/backgrounds/celebration_podium.webp'); background-position: center 72%; }
+.scene-block .garden-stage, .scene-block .complete-stage { margin: 0; }
+.scene-block .garden-stage .ground, .scene-block .complete-stage .podium { display: none; }

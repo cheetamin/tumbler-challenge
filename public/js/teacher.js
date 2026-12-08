@@ -58,11 +58,30 @@ function renderEntry(mode = 'login') {
     <div class="logo"><img class="mark" src="/assets/logo.png" alt="용기내 챌린지"><h1>선생님 관리실</h1><span class="ribbon">학급마다 따로 운영돼요 · 다른 학급의 정보는 볼 수 없어요</span></div>
     <div class="t-tabs2" role="tablist"><button type="button" data-m="login" aria-pressed="${mode === 'login'}"><img src="/assets/icons/home_school.png" alt="">내 학급 관리</button><button type="button" data-m="new" aria-pressed="${mode === 'new'}"><img src="/assets/icons/seedling.png" alt="">새 학급 만들기</button></div>
     <div style="position:relative"><img class="buddy l" src="/assets/characters/green_write.png" alt=""><img class="buddy r" src="/assets/characters/pink_idle.png" alt=""><div class="t-card" id="box"></div></div>
+    <div class="t-card t-try">
+      <h2 style="--ico:url(/assets/icons/star.png)">먼저 둘러보기 <small>(비밀번호 없이 바로)</small></h2>
+      <p class="t-help">학생 12명의 약속·날짜별 기록·응원 하트·정원 성장이 미리 채워진 <b>예시 학급</b>을 열어 봐요. 마음껏 눌러도 다른 학급에 영향이 없고, 6시간 뒤 저절로 지워져요.</p>
+      <div class="t-try-grid">
+        <button type="button" class="t-try-opt" id="exT"><img src="/assets/icons/home_school.png" alt=""><b>선생님 화면 예시</b><span>현황표·명단·기록 보기·인증서까지</span></button>
+        <button type="button" class="t-try-opt" id="exS"><img src="/assets/characters/green_wave.png" alt=""><b>학생 화면 예시</b><span>모험 지도·오늘 기록 쓰기·친구들·정원</span></button>
+      </div><div id="exM"></div>
+    </div>
     <nav class="t-foot-links"><a href="/"><img src="/assets/icons/arrow_back.png" alt="">학생 화면으로</a><a href="/admin"><img src="/assets/icons/medal.png" alt="">전체 관리자</a></nav>
   </div></div>`);
   root.appendChild(w);
   w.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => renderEntry(b.dataset.m)));
   const box = w.querySelector('#box');
+  const exM = w.querySelector('#exM');
+  w.querySelector('#exT').addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    try { await api.post('/api/sample/teacher', {}); await loadDash('home'); }
+    catch (er) { msg(exM, er.message); e.currentTarget.disabled = false; }
+  });
+  w.querySelector('#exS').addEventListener('click', async (e) => {
+    e.currentTarget.disabled = true;
+    try { await api.post('/api/sample/student', {}); window.tcGo('/'); }
+    catch (er) { msg(exM, er.message); e.currentTarget.disabled = false; }
+  });
   if (mode === 'login') {
     box.innerHTML = `<form id="f"><h2 style="--ico:url(/assets/icons/lock.png)">우리 반 관리실 열기</h2>
       <label class="t-lb" for="code">학급 코드</label><input class="t-in" id="code" autocapitalize="characters" autocomplete="username" required>
@@ -142,8 +161,13 @@ function renderDash(tab = 'home') {
     <span class="codebox">반 코드 <span class="code">${esc(d.class.code)}</span></span>
     <span class="t-acts"><button class="t-btn sm" id="copy"><img src="/assets/icons/pencil.png" alt="">안내 문구 복사</button><button class="t-btn sm" id="out"><img src="/assets/icons/exit.png" alt="">로그아웃</button></span></header>`));
   root.appendChild(h(`<div class="t-navbar"><nav class="t-nav">${NAV.map(([id, l, ic]) => `<button data-t="${id}" ${id === tab ? 'aria-current="page"' : ''}><img src="/assets/icons/${ic}.png" alt="">${l}</button>`).join('')}</nav></div>`));
-  const wrap = h(`<div class="t-wrap"><div id="pane"></div></div>`);
+  const wrap = h(`<div class="t-wrap">${d.class.sample ? `<div class="t-msg info t-sample">지금은 <b>예시 학급</b>이에요. 무엇이든 눌러 보고 바꿔 봐도 괜찮아요. (${new Date(d.class.sample_expires_at).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}쯤 저절로 지워져요)
+    <span class="t-row" style="margin:0"><button class="t-btn sm yel" id="exStu"><span>이 학급 학생 화면 보기</span></button><button class="t-btn sm" id="exOut">예시 나가고 내 학급 만들기</button></span></div>` : ''}<div id="pane"></div></div>`);
   root.appendChild(wrap);
+  if (d.class.sample) {
+    wrap.querySelector('#exStu').addEventListener('click', async () => { await api.post('/api/teacher/demo'); window.tcGo('/'); });
+    wrap.querySelector('#exOut').addEventListener('click', async () => { await api.post('/api/logout', { role: 'teacher' }).catch(() => {}); renderEntry('new'); });
+  }
   root.querySelectorAll('.t-nav button').forEach((b) => b.addEventListener('click', () => renderDash(b.dataset.t)));
   root.querySelector('#out').addEventListener('click', async () => { await api.post('/api/logout', { role: 'teacher' }).catch(() => {}); renderEntry(); });
   root.querySelector('#copy').addEventListener('click', async () => {

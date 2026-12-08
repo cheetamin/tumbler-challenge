@@ -123,8 +123,9 @@ select.t-in { cursor: pointer; }
 textarea.t-in { min-height: 130px; font-family: inherit; resize: vertical; }
 
 /* 알림 말상자 */
-.t-msg { --bd: var(--g); padding: 10px 14px; margin: 12px 3px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; box-shadow: var(--px-box); }
-.t-msg::before { content: ''; flex: none; width: 24px; height: 24px; background: center / contain no-repeat; image-rendering: pixelated; }
+.t-msg { --bd: var(--g); padding: 10px 14px; margin: 12px 3px; font-weight: 700; line-height: 1.9; box-shadow: var(--px-box); }
+.t-msg::before { content: ''; display: inline-block; vertical-align: -6px; margin-right: 8px; width: 24px; height: 24px; background: center / contain no-repeat; image-rendering: pixelated; }
+.t-msg .t-btn { margin: 2px 6px; }
 .t-msg.err { --bd: #a3402c; background: #ffe7df; color: var(--warn); }
 .t-msg.err::before { background-image: url('../assets/icons/stamp_try_again.png'); }
 .t-msg.ok { --bd: var(--g2); background: #e9f8d6; color: var(--g); }
@@ -275,3 +276,18 @@ table.t-table { border-collapse: separate; border-spacing: 0; width: 100%; backg
 }
 .t-btn.pri:disabled, .t-btn.yel:disabled { border-image-source: url('../assets/buttons/disabled.png'); color: #6c6c6c; text-shadow: none; filter: none; opacity: .85; }
 .t-card h2 small, .t-modal h2 small { font-size: 14px; color: var(--muted); text-shadow: none; }
+
+/* 먼저 둘러보기 (예시 학급) */
+.t-try-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 3px 4px; }
+.t-try-opt {
+  --bd: var(--g); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px 10px; cursor: pointer; border: 0;
+  background: #f1fbe3; color: var(--ink); box-shadow: var(--px-box); text-align: center; transition: transform .06s steps(1);
+}
+.t-try-opt img { width: 58px; height: 58px; image-rendering: pixelated; margin-bottom: 4px; }
+.t-try-opt b { font-family: var(--f-px); color: var(--g); font-size: 15px; }
+.t-try-opt span { font-size: 12px; color: var(--muted); line-height: 1.35; word-break: keep-all; }
+.t-try-opt:hover { background: var(--sprout); }
+.t-try-opt:active { transform: translateY(3px); }
+.t-try-opt:disabled { opacity: .6; cursor: wait; }
+.t-entry .t-try { margin-top: 18px; }
+.t-sample .t-row { display: inline-flex; margin: 4px 0 0 !important; }

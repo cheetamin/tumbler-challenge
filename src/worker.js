@@ -10,6 +10,7 @@ import {
   DEFAULT_TITLE, MISSION, MIN_DAYS, MAX_DAYS, MAX_STUDENTS, AVATAR_IDS, TIMES, LIMITS, isDate, kstDate, addDays,
   generateDates, dayState, gardenStage, checkAlias, SURVEYS, normalizeFeedback, REGIONS,
 } from '../public/js/shared.js';
+import { SAMPLE_MARK, SAMPLE_TTL, createSampleClass, cleanupSamples } from './sample.js';
 
 const SESSION_COOKIE = { teacher: 'tc_t', student: 'tc_s' };
 const SESSION_TTL = { teacher: 12 * 3600e3, student: 45 * 24 * 3600e3 };
@@ -605,7 +606,8 @@ async function teacherOverview(env, request) {
     server_now: clock(), today: today(),
     class: { id: c.id, code: c.code, name: c.name, title: c.title, require_pin: !!c.require_pin, feed_display: c.feed_display,
       plan_start: c.plan_start, plan_count: c.plan_count, plan_skip_weekends: !!c.plan_skip_weekends, plan_excluded: safeParse(c.plan_excluded, []),
-      school: c.school, region_name: REGION_NAME[c.region] || '' },
+      school: c.school, region_name: REGION_NAME[c.region] || '', sample: c.display_name === SAMPLE_MARK,
+      sample_expires_at: c.display_name === SAMPLE_MARK ? c.created_at + SAMPLE_TTL : null },
     days,
     students: students.map((s) => ({ ...s, has_pin: !!s.has_pin, active: !!s.active, has_plan: plans.some((p) => p.student_id === s.id),
       has_reflection: refls.some((p) => p.student_id === s.id) })),
@@ -613,7 +615,7 @@ async function teacherOverview(env, request) {
     orphan_records: orphan.map((r) => ({ student_id: r.student_id, date: r.date, status: r.status })),
     garden: g,
     teacher_feedback: tfb ? { answers: safeParse(tfb.answers_json, []), comment: tfb.comment } : null,
-    survey_ready: !!days.length && today() >= days[Math.min(2, days.length - 1)] && recs.some((r) => r.status !== 'excused'),
+    survey_ready: c.display_name !== SAMPLE_MARK && !!days.length && today() >= days[Math.min(2, days.length - 1)] && recs.some((r) => r.status !== 'excused'),
   });
 }
 
@@ -898,6 +900,10 @@ async function teacherDeleteClass(env, request, body) {
 /** 교사 체험: 시연용 학생(집계·친구 목록·내보내기 제외)으로 학생 화면을 열어 봅니다. 모든 날짜가 열립니다. */
 async function teacherDemo(env, request) {
   const c = await requireTeacher(env, request);
+  if (c.display_name === SAMPLE_MARK) { // 예시 학급은 기록이 쌓인 1번 학생으로 보여 줌
+    const one = await env.DB.prepare('SELECT id FROM students WHERE class_id = ? AND number = 1').bind(c.id).first();
+    if (one) return json({ ok: true }, 200, { 'Set-Cookie': await createSession(env, 'student', one.id) });
+  }
   let st = await env.DB.prepare('SELECT id FROM students WHERE class_id = ? AND is_demo = 1').bind(c.id).first();
   if (!st) {
     const id = newId(), now = clock();
@@ -924,8 +930,32 @@ async function teacherDemoReset(env, request) {
   return json({ ok: true });
 }
 
+// ---------------------------------------------------------------- 체험용 예시 학급 (비밀번호 없이 둘러보기)
+async function makeSample(env, request) {
+  const ipKey = `sample-ip:${ip(request)}`;
+  await assertNotLocked(env, ipKey);
+  const now = clock();
+  try { await cleanupSamples(env, now); } catch (e) { console.warn('sample cleanup', e && e.message); }
+  const r = await createSampleClass(env, { today: today(), now, pwHash: toHex(randomBytes(32)) });
+  await recordFailure(env, ipKey, 30, 60 * 60e3, 30 * 60e3); // 한 기기에서 1시간에 30번까지
+  return r;
+}
+/** 예시 학급 관리실: 학생 12명·기록이 채워진 학급에 선생님으로 들어갑니다. */
+async function sampleTeacher(env, request) {
+  const r = await makeSample(env, request);
+  const cookie = await createSession(env, 'teacher', r.teacherId);
+  return json({ ok: true, code: r.code }, 200, { 'Set-Cookie': cookie });
+}
+/** 예시 학생 화면: 같은 예시 학급의 1번 학생(지난 기록 있음, 오늘은 아직 안 씀)으로 들어갑니다. */
+async function sampleStudent(env, request) {
+  const r = await makeSample(env, request);
+  const cookie = await createSession(env, 'student', r.studentIds[0]);
+  return json({ ok: true, code: r.code }, 200, { 'Set-Cookie': cookie });
+}
+
 async function teacherFeedback(env, request, body) {
   const c = await requireTeacher(env, request);
+  if (c.display_name === SAMPLE_MARK) return json({ ok: true, sample: true }); // 예시 학급 응답은 결과에 넣지 않음
   return saveFeedback(env, 'teacher', c.teacher_id, c.id, body);
 }
 
@@ -977,10 +1007,11 @@ async function adminOverview(env, request) {
       (SELECT COUNT(*) FROM reflections f JOIN students s ON s.id = f.student_id WHERE s.class_id = c.id AND s.is_demo = 0) AS reflections,
       (SELECT COUNT(*) FROM feedback f WHERE f.class_id = c.id AND f.role = 'student') AS fb_student,
       (SELECT COUNT(*) FROM feedback f WHERE f.class_id = c.id AND f.role = 'teacher') AS fb_teacher
-    FROM classes c JOIN teachers t ON t.id = c.teacher_id ORDER BY t.school, c.name`).all();
+    FROM classes c JOIN teachers t ON t.id = c.teacher_id WHERE t.display_name != ? ORDER BY t.school, c.name`).bind(SAMPLE_MARK).all();
   const { results: fbRows } = await env.DB.prepare(`
     SELECT f.role, f.answers_json, f.comment, f.updated_at, c.name AS class_name, t.school
-    FROM feedback f LEFT JOIN classes c ON c.id = f.class_id LEFT JOIN teachers t ON t.id = c.teacher_id ORDER BY f.updated_at DESC`).all();
+    FROM feedback f LEFT JOIN classes c ON c.id = f.class_id LEFT JOIN teachers t ON t.id = c.teacher_id
+    WHERE t.display_name IS NULL OR t.display_name != ? ORDER BY f.updated_at DESC`).bind(SAMPLE_MARK).all();
   const feedback = {};
   for (const role of ['student', 'teacher']) {
     const rows = fbRows.filter((r) => r.role === role).map((r) => ({ ...r, answers: safeParse(r.answers_json, []) }));
@@ -1049,6 +1080,8 @@ route('POST', '/api/teacher/reset', (env, req, p, body) => teacherResetClass(env
 route('POST', '/api/teacher/delete-class', (env, req, p, body) => teacherDeleteClass(env, req, body));
 route('POST', '/api/teacher/demo', (env, req) => teacherDemo(env, req));
 route('POST', '/api/teacher/demo/reset', (env, req) => teacherDemoReset(env, req));
+route('POST', '/api/sample/teacher', (env, req) => sampleTeacher(env, req));
+route('POST', '/api/sample/student', (env, req) => sampleStudent(env, req));
 route('POST', '/api/teacher/feedback', (env, req, p, body) => teacherFeedback(env, req, body));
 // 전체 관리자
 route('POST', '/api/admin/login', (env, req, p, body) => adminLogin(env, req, body));

@@ -40,7 +40,7 @@ const row = (vals) => `(${vals.map(q).join(',')})`;
 const isWeekend = (d) => [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay());
 function stepWeekday(d, dir) { do d = addDays(d, dir); while (isWeekend(d)); return d; }
 function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
-function makeRng() { const b = randomBytes(64); let i = 0; return () => b[i++ % 64] / 256; }
+function makeRng() { return () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32; }
 
 /** 지난 평일 5일 + 오늘 + 앞으로 평일 4일 = 10일. 오늘은 늘 활동일 (주말에 열어 봐도 오늘 기록을 써 볼 수 있게) */
 export function sampleDates(today) {
@@ -52,7 +52,13 @@ export function sampleDates(today) {
 }
 
 /** 예시 학급을 새로 만들고 { teacherId, classId, code, studentIds } 를 돌려줍니다. */
-export async function createSampleClass(env, { today, now, pwHash }) {
+export async function createSampleClass(env, opts, tries = 2) {
+  try { return await buildSample(env, opts); } catch (e) {
+    if (tries > 1 && String(e.message || e).includes('UNIQUE')) return createSampleClass(env, opts, tries - 1); // 반 코드가 우연히 겹치면 한 번 더
+    throw e;
+  }
+}
+async function buildSample(env, { today, now, pwHash }) {
   const rng = makeRng();
   const tid = newId(), cid = newId();
   const code = 'EX' + Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTVWXYZ23456789'[Math.floor(rng() * 30)]).join('');
@@ -71,7 +77,7 @@ export async function createSampleClass(env, { today, now, pwHash }) {
   sids.forEach((sid, si) => {
     dates.slice(0, todayIdx + 1).forEach((date, di) => {
       const isToday = di === todayIdx;
-      if (isToday && (si === 0 || rng() < 0.45)) return;
+      if (isToday && si % 3 === 0) return; // 오늘은 1·4·7·10번이 아직 안 씀 (8명 기록)
       if (!isToday && si !== 0 && rng() < 0.08) return; // 가끔 미기록
       if (si === 7 && di === 2) { recs.push(row([newId(), sid, cid, date, 'excused', '[]', '', '', null, 0, 0, 1, 1, now, now])); return; }
       const yes = si === 0 ? di !== 1 : rng() < 0.84;

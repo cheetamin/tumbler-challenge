@@ -19,7 +19,7 @@ const pose = (avatar, p) => {
 };
 
 let root;
-const S = { st: null, tab: 'map', currentIdx: -1, map: null, feedPage: 0, feedDate: '', lookup: null, busy: false };
+const S = { st: null, tab: 'map', currentIdx: -1, map: null, feedPage: 0, feedDate: '', lookup: null, busy: false, introWalk: false };
 
 // ---------------------------------------------------------------- 작은 도우미
 function h(html) {
@@ -124,6 +124,7 @@ async function refresh() {
 function nextScreenAfterLogin() {
   if (!S.st.me.avatar || !S.st.me.alias) return go('character', { first: true }, { replace: true });
   if (!S.st.plan) return go('plan', { first: true }, { replace: true });
+  S.introWalk = true;
   return go('main', { tab: 'map' }, { replace: true });
 }
 
@@ -306,7 +307,7 @@ routes.plan = ({ first } = {}) => {
       const r = await api.put('/api/student/plan', body);
       S.st.plan = r.plan;
       sfx.save();
-      if (first) await iris(() => go('main', { tab: 'map' }, { replace: true }));
+      if (first) { S.introWalk = true; await iris(() => go('main', { tab: 'map' }, { replace: true })); }
       else { toast('약속을 저장했어요!'); history.back(); }
     } catch (er) { errBox(sc, er, () => btn.click()); btn.disabled = false; btn.querySelector('span').textContent = first ? '모험 시작' : '약속 저장하기'; }
   });
@@ -334,8 +335,10 @@ routes.main = ({ tab = 'map' } = {}) => {
   hud.querySelector('#set').addEventListener('click', openSettings);
   const bar = h(`<nav class="tabbar" aria-label="메뉴">${TABS.map(([id, label, ic]) => `<button type="button" class="tab" data-tab="${id}" ${id === tab ? 'aria-current="page"' : ''}><img class="ico" src="${ICON(ic)}" alt="">${label}</button>`).join('')}</nav>`);
   bar.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.tab === S.tab || (S.map && S.map.walking)) return;
+    if (S.map && S.map.walking) return;
+    if (b.dataset.tab === S.tab && S.tab !== 'map') return;
     sfx.tap();
+    if (b.dataset.tab === 'map') S.introWalk = true; // 모험 지도 버튼: 출발 지점부터 다시 걸어오기
     go('main', { tab: b.dataset.tab }, { replace: true });
   }));
   ({ map: tabMap, journal: tabJournal, friends: tabFriends, garden: tabGarden })[tab](s);
@@ -363,6 +366,15 @@ function primaryAction() {
   if (next) return { label: `다음 모험은 ${fmtDate(next.date)}에 열려요`, disabled: true };
   return { label: '모험 지도', disabled: true };
 }
+/** 오늘이 활동일이면 오늘, 아니면 가장 최근에 지난 활동일 (없으면 -1) */
+function todayTarget() {
+  const days = S.st.days;
+  const ti = days.findIndex((d) => d.state === 'today');
+  if (ti >= 0) return ti;
+  let last = -1;
+  days.forEach((d, i) => { if (d.state === 'past') last = i; });
+  return last;
+}
 function currentIdx() {
   if (S.currentIdx >= 0 && S.currentIdx < total()) return S.currentIdx;
   const days = S.st.days;
@@ -388,8 +400,13 @@ function tabMap(s) {
       wrap.appendChild(h(`<div class="empty" style="color:#fff">선생님이 아직 활동 날짜를 정하지 않았어요.</div>`));
       return;
     }
+    const wantIntro = S.introWalk;
+    S.introWalk = false;
+    if (wantIntro && todayTarget() >= 0) S.currentIdx = -1;
     S.map = buildMap(wrap, {
       days: st.days, records: st.records, avatar: st.me.avatar, currentIdx: currentIdx(),
+      introTo: wantIntro ? todayTarget() : -1,
+      onIntroDone: (i) => { S.currentIdx = i; },
       onLocked: (d, i) => toast(`${i + 1}일차는 ${fmtDate(d.date)}에 열려요. 조금만 기다려요!`),
       onOpen: (i, x, y) => openDay(i, x, y),
     });

@@ -35,7 +35,7 @@ function walkFrames(avatar) {
   return [1, 2, 3].map((i) => `/assets/characters/${a}_walk_0${i}.png`);
 }
 
-export function buildMap(host, { days, records, avatar, currentIdx, onOpen, onLocked }) {
+export function buildMap(host, { days, records, avatar, currentIdx, introTo = -1, onOpen, onLocked, onIntroDone }) {
   const scroll = document.createElement('div');
   scroll.className = 'map-scroll';
   const world = document.createElement('div');
@@ -174,7 +174,8 @@ export function buildMap(host, { days, records, avatar, currentIdx, onOpen, onLo
   walker.innerHTML = `<img class="spr" src="${idle}" alt="나의 텀블러">`;
   world.appendChild(walker);
   const wimg = walker.querySelector('img');
-  let s = currentIdx >= 0 && currentIdx < days.length ? sOfDay[currentIdx] : 0;
+  const intro = introTo >= 0 && introTo < days.length && !reduced();
+  let s = intro ? 0 : currentIdx >= 0 && currentIdx < days.length ? sOfDay[currentIdx] : (introTo >= 0 ? sOfDay[introTo] : 0);
   let walking = false;
   const place = (p) => { walker.style.left = `${p.x}px`; walker.style.top = `${p.y}px`; };
   place(pointAt(s));
@@ -184,8 +185,15 @@ export function buildMap(host, { days, records, avatar, currentIdx, onOpen, onLo
     if (smooth) scroll.scrollTo({ top: target, behavior: 'smooth' }); else scroll.scrollTop = target;
   }
   requestAnimationFrame(() => follow(pointAt(s).y));
+  // 지도를 열 때: 출발 지점에서 오늘(또는 가장 최근 활동일)까지 걸어오기
+  if (intro) {
+    setTimeout(() => {
+      if (walking || !document.body.contains(scroll)) return;
+      walkTo(introTo, { minDur: 1400, maxDur: 4200, speed: 750 }).then(() => onIntroDone && onIntroDone(introTo));
+    }, 450);
+  }
 
-  function walkTo(i) {
+  function walkTo(i, { minDur = 900, maxDur = 2000, speed = 900 } = {}) {
     const target = sOfDay[i];
     if (Math.abs(target - s) < 2 || reduced()) {
       s = target; place(pointAt(s)); follow(pointAt(s).y);
@@ -194,7 +202,7 @@ export function buildMap(host, { days, records, avatar, currentIdx, onOpen, onLo
     walking = true;
     scroll.classList.add('busy');
     const from = s, dist = Math.abs(target - from);
-    const dur = Math.max(900, Math.min(2000, (dist / W) * 900));
+    const dur = Math.max(minDur, Math.min(maxDur, (dist / W) * speed));
     return new Promise((res) => {
       const t0 = performance.now();
       let lastFrame = -1;

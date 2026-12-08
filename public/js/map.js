@@ -189,11 +189,13 @@ export function buildMap(host, { days, records, avatar, currentIdx, introTo = -1
   if (intro) {
     setTimeout(() => {
       if (walking || !document.body.contains(scroll)) return;
-      walkTo(introTo, { minDur: 2600, maxDur: 9000, speed: 1800 }).then(() => onIntroDone && onIntroDone(introTo));
+      walkTo(introTo, { pxPerSec: 85, minDur: 3000, maxDur: 14000 }).then(() => onIntroDone && onIntroDone(introTo));
     }, 450);
   }
 
-  function walkTo(i, { minDur = 1200, maxDur = 3200, speed = 1400 } = {}) {
+  // 걷기: 일정한 걸음 속도(초당 px)로 이동하고, 발을 디딜 때마다 통통 튀어 '날아가는' 느낌이 없게 합니다.
+  const STEP_MS = 220; // 한 걸음 0.22초
+  function walkTo(i, { pxPerSec = 95, minDur = 1500, maxDur = 5000 } = {}) {
     const target = sOfDay[i];
     if (Math.abs(target - s) < 2) {
       s = target; place(pointAt(s)); follow(pointAt(s).y);
@@ -202,24 +204,28 @@ export function buildMap(host, { days, records, avatar, currentIdx, introTo = -1
     walking = true;
     scroll.classList.add('busy');
     const from = s, dist = Math.abs(target - from);
-    const dur = Math.max(minDur, Math.min(maxDur, (dist / W) * speed));
+    const dur = Math.max(minDur, Math.min(maxDur, (dist / pxPerSec) * 1000));
     return new Promise((res) => {
       const t0 = performance.now();
       let lastFrame = -1;
       const step = (t) => {
-        const k = Math.min(1, (t - t0) / dur);
-        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-        s = from + (target - from) * e;
+        const el = t - t0;
+        const k = Math.min(1, el / dur);
+        // 처음과 끝만 살짝 부드럽게, 나머지는 같은 빠르기
+        const e = k < 0.08 ? (k * k) / 0.16 : k > 0.92 ? 1 - ((1 - k) * (1 - k)) / 0.16 : 0.04 + (k - 0.08) * (0.92 / 0.84);
+        s = from + (target - from) * Math.min(1, Math.max(0, e));
         const p = pointAt(s);
         place(p);
-        const dir = (target > from ? 1 : -1) * Math.sign(p.dx || 1);
-        walker.classList.toggle('flip', dir < 0);
-        const f = Math.floor((t - t0) / 170) % 3; // 발걸음 0.17초
-        if (f !== lastFrame) { lastFrame = f; wimg.src = frames[f]; if (f === 0) sfx.step(); }
+        const flip = (target > from ? 1 : -1) * Math.sign(p.dx || 1) < 0;
+        const phase = (el % STEP_MS) / STEP_MS;
+        const hop = Math.round(Math.sin(phase * Math.PI) * 6); // 걸음마다 6px 통통
+        wimg.style.transform = `translateY(${-hop}px)${flip ? ' scaleX(-1)' : ''}`;
+        const f = Math.floor(el / STEP_MS) % 3;
+        if (f !== lastFrame) { lastFrame = f; wimg.src = frames[f]; sfx.step(); }
         follow(p.y);
         if (k < 1) requestAnimationFrame(step);
         else {
-          wimg.src = idle; walker.classList.remove('flip');
+          wimg.src = idle; wimg.style.transform = '';
           walking = false; scroll.classList.remove('busy');
           res();
         }

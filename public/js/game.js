@@ -1,7 +1,7 @@
 // 학생용 화면: 시작 → 학급 입장 → 캐릭터 → 약속 → 모험 지도 / 나의 기록 / 친구들 / 우리 반 정원 → 일일 실천 → 최종 소감 → 모험 완료
 import { api, esc } from './api.js';
 import { audio, sfx, unlockAudio } from './audio.js';
-import { iris, mosaic, curtain, stampPop, sparkles, wait } from './fx.js';
+import { fade, iris, mosaic, push, curtain, blinds, swirl, shatter, silhouette, stampPop, sparkles, wait, fxEnabled, setFxEnabled, transitioning } from './fx.js';
 import { buildMap, stampFor } from './map.js';
 import { drawCertificate, downloadCanvas, printImages } from './cert.js';
 import {
@@ -52,7 +52,11 @@ function modal(inner, { onClose } = {}) {
 const dayOf = (date) => S.st.days.findIndex((d) => d.date === date);
 const recOf = (date) => S.st.records.find((r) => r.date === date);
 const total = () => S.st.days.length;
-function clear() { root.innerHTML = ''; S.map = null; }
+function clear() {
+  // 장면 전환 막(fx-layer)은 남겨 두고 화면만 지움
+  [...root.children].forEach((c) => { if (!c.classList.contains('fx-layer')) c.remove(); });
+  S.map = null;
+}
 function screen(cls, bg) {
   clear();
   const s = h(`<section class="scr ${cls}"><div class="scr-bg"></div></section>`);
@@ -155,7 +159,8 @@ routes.start = () => {
   sc.querySelector('#snd').addEventListener('click', () => { unlockAudio(); audio.setMuted(!audio.state.muted); updSnd(); sfx.tap(); });
   sc.querySelector('#go').addEventListener('click', () => {
     unlockAudio(); sfx.open();
-    mosaic(() => (logged ? nextScreenAfterLogin() : go('entry')));
+    if (logged) silhouette(() => nextScreenAfterLogin(), { avatar: S.st.me.avatar });
+    else fade(() => go('entry'));
   });
 };
 
@@ -224,7 +229,7 @@ routes.entry = () => {
       try { localStorage.setItem('tc_last_code', cls.code); } catch { /* 무시 */ }
       await refresh();
       sfx.open();
-      await mosaic(() => nextScreenAfterLogin());
+      await blinds(() => nextScreenAfterLogin());
     } catch (er) {
       errBox(sc, er);
       goBtn.disabled = false; goBtn.querySelector('span').textContent = '우리 반 입장하기';
@@ -271,7 +276,7 @@ routes.character = ({ first } = {}) => {
       await api.put('/api/student/profile', { alias: a.value, avatar: pick });
       S.st.me.alias = a.value; S.st.me.avatar = pick;
       sfx.save();
-      if (first) await mosaic(() => go('plan', { first: true }, { replace: true }));
+      if (first) await push(() => go('plan', { first: true }, { replace: true }), { dir: 'left' });
       else { toast('텀블러 친구를 바꿨어요!'); history.back(); }
     } catch (er) { errBox(sc, er); btn.disabled = false; }
   });
@@ -310,7 +315,7 @@ routes.plan = ({ first } = {}) => {
       const r = await api.put('/api/student/plan', body);
       S.st.plan = r.plan;
       sfx.save();
-      if (first) { S.introWalk = true; await iris(() => go('main', { tab: 'map' }, { replace: true })); }
+      if (first) { S.introWalk = true; await silhouette(() => go('main', { tab: 'map' }, { replace: true }), { avatar: S.st.me.avatar }); }
       else { toast('약속을 저장했어요!'); history.back(); }
     } catch (er) { errBox(sc, er, () => btn.click()); btn.disabled = false; btn.querySelector('span').textContent = first ? '모험 시작' : '약속 저장하기'; }
   });
@@ -342,7 +347,11 @@ routes.main = ({ tab = 'map' } = {}) => {
     if (b.dataset.tab === S.tab && S.tab !== 'map') return;
     sfx.tap();
     if (b.dataset.tab === 'map') S.introWalk = true; // 모험 지도 버튼: 출발 지점부터 다시 걸어오기
-    go('main', { tab: b.dataset.tab }, { replace: true });
+    if (transitioning()) return;
+    const order = TABS.map((x) => x[0]);
+    const from = order.indexOf(S.tab), to = order.indexOf(b.dataset.tab);
+    if (from === to) { go('main', { tab: b.dataset.tab }, { replace: true }); return; }
+    push(() => go('main', { tab: b.dataset.tab }, { replace: true }), { dir: to > from ? 'left' : 'right' });
   }));
   ({ map: tabMap, journal: tabJournal, friends: tabFriends, garden: tabGarden })[tab](s);
   s.appendChild(bar);
@@ -418,7 +427,7 @@ function tabMap(s) {
   foot.querySelector('button').addEventListener('click', async () => {
     if (act.disabled || !S.map || S.map.walking) return;
     unlockAudio(); sfx.tap();
-    if (act.final) return mosaic(() => go('final'));
+    if (act.final) return swirl(() => go('final'));
     if (act.complete) return curtain(() => go('complete'));
     S.map.nodeEl(act.idx).click();
   });
@@ -549,7 +558,7 @@ routes.daily = ({ idx }) => {
     saveDraft();
   }));
   renderDetail();
-  sc.querySelector('#back').addEventListener('click', () => { if (!S.busy) mosaic(() => history.back()); });
+  sc.querySelector('#back').addEventListener('click', () => { if (!S.busy && !transitioning()) push(() => history.back(), { dir: 'right' }); });
 
   saveBtn.addEventListener('click', async () => {
     if (S.busy) return;
@@ -683,9 +692,9 @@ function tabJournal(s) {
     if (d.state === 'future') { sfx.locked(); return toast(`${i + 1}일차는 ${fmtDate(d.date)}에 열려요.`); }
     const card = sc.querySelector(`#rec-${i}`);
     if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); sparkles(root.querySelector('.fx-layer') || root, card, 4); }
-    else { S.currentIdx = i; mosaic(() => go('daily', { idx: i })); }
+    else { S.currentIdx = i; const g = root.getBoundingClientRect(), r = b.getBoundingClientRect(); iris(() => go('daily', { idx: i }), r.left - g.left + r.width / 2, r.top - g.top + r.height / 2); }
   }));
-  sc.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => { S.currentIdx = +b.dataset.edit; mosaic(() => go('daily', { idx: +b.dataset.edit })); }));
+  sc.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => { S.currentIdx = +b.dataset.edit; push(() => go('daily', { idx: +b.dataset.edit }), { dir: 'left' }); }));
   sc.querySelectorAll('[data-share]').forEach((b) => b.addEventListener('click', async () => {
     const on = b.dataset.on !== '1';
     b.disabled = true;
@@ -923,7 +932,7 @@ routes.complete = ({ fresh } = {}) => {
   sc.querySelector('#save').addEventListener('click', async () => { if (!cv) await make(); await downloadCanvas(cv, `지구지킴이_인증서_${st.me.alias || st.me.number}.png`); toast('인증서를 저장했어요! (휴대폰은 사진을 길게 눌러 저장할 수도 있어요)', false, 3600); });
   sc.querySelector('#print').addEventListener('click', async () => { if (!cv) await make(); printImages([cv.toDataURL('image/png')]); });
   sc.querySelector('#journal').addEventListener('click', () => go('main', { tab: 'journal' }, { replace: true }));
-  sc.querySelector('#home').addEventListener('click', () => mosaic(() => go('main', { tab: 'map' }, { replace: true })));
+  sc.querySelector('#home').addEventListener('click', () => { S.introWalk = true; silhouette(() => go('main', { tab: 'map' }, { replace: true }), { avatar: st.me.avatar }); });
 };
 
 // ---------------------------------------------------------------- 만족도 조사 (학생)
@@ -959,6 +968,7 @@ function openSettings() {
     <p class="who-line">${esc(S.st.class.name)} · ${S.st.me.number ? `${S.st.me.number}번 ` : ''}${esc(S.st.me.name)}</p>
     <div class="set-row"><span>효과음·소리</span><button type="button" class="switch" id="sSnd" role="switch" aria-checked="${!st.muted}" aria-label="소리"></button></div>
     <div class="set-row"><span>배경 음악</span><button type="button" class="switch" id="sBgm" role="switch" aria-checked="${st.bgm}" aria-label="배경 음악"></button></div>
+    <div class="set-row"><span>화면 전환 효과</span><button type="button" class="switch" id="sFx" role="switch" aria-checked="${fxEnabled()}" aria-label="화면 전환 효과"></button></div>
     <div class="set-row" style="display:block"><label for="sVol">소리 크기</label><input type="range" id="sVol" min="0" max="1" step="0.1" value="${st.volume}"></div>
     <div class="btn-col">
       <button type="button" class="btn slim" id="sChar"><img class="ico" src="${ICON('tumbler')}" alt=""><span>텀블러 친구 바꾸기</span></button>
@@ -969,6 +979,7 @@ function openSettings() {
   const close = modal(p);
   p.querySelector('#sSnd').addEventListener('click', (e) => { unlockAudio(); audio.setMuted(audio.state.muted ? false : true); e.currentTarget.setAttribute('aria-checked', String(!audio.state.muted)); sfx.tap(); });
   p.querySelector('#sBgm').addEventListener('click', (e) => { unlockAudio(); audio.setBgm(!audio.state.bgm); e.currentTarget.setAttribute('aria-checked', String(audio.state.bgm)); });
+  p.querySelector('#sFx').addEventListener('click', (e) => { setFxEnabled(!fxEnabled()); e.currentTarget.setAttribute('aria-checked', String(fxEnabled())); sfx.tap(); });
   p.querySelector('#sVol').addEventListener('input', (e) => { audio.setVolume(+e.target.value); });
   p.querySelector('#sVol').addEventListener('change', () => sfx.tap());
   p.querySelector('#sChar').addEventListener('click', () => { close(); go('character', {}); });
@@ -977,7 +988,7 @@ function openSettings() {
   p.querySelector('#sOut').addEventListener('click', async () => {
     try { await api.post('/api/logout', { role: 'student' }); } catch { /* 무시 */ }
     S.st = null; close(); S.currentIdx = -1;
-    mosaic(() => go('start', {}, { replace: true }));
+    shatter(() => go('start', {}, { replace: true }));
   });
 }
 

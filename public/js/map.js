@@ -3,7 +3,6 @@
 // 텀블러는 지도 그림의 실제 길 좌표(docs/map_coordinates.json)를 따라 걷습니다.
 import { zoneSizes, ZONE_NAMES, fmtDate } from './shared.js';
 import { sfx } from './audio.js';
-import { reduced } from './fx.js';
 
 const ART = { w: 941, h: 1672, src: '/assets/backgrounds/map_portrait.webp' };
 const CROP = 0.22; // 맨 위 구역을 뺀 나머지 구역은 위쪽(학교 건물) 22%를 잘라 다음 구역과 이어 붙임
@@ -174,7 +173,8 @@ export function buildMap(host, { days, records, avatar, currentIdx, introTo = -1
   walker.innerHTML = `<img class="spr" src="${idle}" alt="나의 텀블러">`;
   world.appendChild(walker);
   const wimg = walker.querySelector('img');
-  const intro = introTo >= 0 && introTo < days.length && !reduced();
+  // 걷기는 이 게임의 핵심 장면이라 '동작 줄이기' 설정에서도 그대로 보여 줍니다 (깜빡임 없는 느린 이동)
+  const intro = introTo >= 0 && introTo < days.length;
   let s = intro ? 0 : currentIdx >= 0 && currentIdx < days.length ? sOfDay[currentIdx] : (introTo >= 0 ? sOfDay[introTo] : 0);
   let walking = false;
   const place = (p) => { walker.style.left = `${p.x}px`; walker.style.top = `${p.y}px`; };
@@ -195,7 +195,7 @@ export function buildMap(host, { days, records, avatar, currentIdx, introTo = -1
 
   function walkTo(i, { minDur = 900, maxDur = 2000, speed = 900 } = {}) {
     const target = sOfDay[i];
-    if (Math.abs(target - s) < 2 || reduced()) {
+    if (Math.abs(target - s) < 2) {
       s = target; place(pointAt(s)); follow(pointAt(s).y);
       return Promise.resolve();
     }

@@ -57,7 +57,7 @@ function renderEntry(mode = 'login') {
     <div class="logo"><img src="/assets/characters/green_write.png" alt=""><h1>용기내 챌린지 관리실</h1><p class="t-help">학급마다 따로 운영돼요. 다른 학급의 정보는 볼 수 없어요.</p></div>
     <div class="t-tabs2"><button type="button" data-m="login" aria-pressed="${mode === 'login'}">내 학급 관리</button><button type="button" data-m="new" aria-pressed="${mode === 'new'}">새 학급 만들기</button></div>
     <div class="t-card" id="box"></div>
-    <p class="t-help" style="text-align:center"><a href="/">← 학생 화면으로</a></p>
+    <p class="t-help" style="text-align:center"><a href="/">← 학생 화면으로</a> · <a href="/admin">전체 관리자</a></p>
   </div>`);
   root.appendChild(w);
   w.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => renderEntry(b.dataset.m)));

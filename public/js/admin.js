@@ -7,7 +7,8 @@ function login(root, err = '') {
   root.innerHTML = '';
   const w = h(`<div class="t-entry"><div class="logo"><img src="/assets/characters/green_medal.png" alt=""><h1>전체 관리자</h1></div>
     <form class="t-card" id="f"><label class="t-lb" for="pw">관리자 비밀번호</label><input class="t-in" id="pw" type="password" autocomplete="current-password">
-    <div id="m">${err ? `<div class="t-msg err">${esc(err)}</div>` : ''}</div><div class="t-row"><button class="t-btn pri">들어가기</button></div></form></div>`);
+    <div id="m">${err ? `<div class="t-msg err">${esc(err)}</div>` : ''}</div><div class="t-row"><button class="t-btn pri">들어가기</button></div></form>
+    <p class="t-help" style="text-align:center"><a href="/">← 학생 화면으로</a> · <a href="/teacher">선생님 관리실</a></p></div>`);
   root.appendChild(w);
   w.querySelector('#f').addEventListener('submit', async (e) => {
     e.preventDefault();

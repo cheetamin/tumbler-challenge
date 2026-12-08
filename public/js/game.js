@@ -138,7 +138,7 @@ routes.start = () => {
   const logged = !!S.st;
   const sc = h(`<div class="scr-scroll">
     <div class="start-links" style="margin-top:0">
-      <a class="link-btn" href="/teacher">선생님 관리실</a>
+      <span><a class="link-btn" href="/teacher">선생님 관리실</a><a class="link-btn" href="/admin" style="font-size:14px;opacity:.9">전체 관리자</a></span>
       <button type="button" class="icon-btn" id="snd" aria-label="소리 켜기/끄기"><img class="ico" alt=""></button>
     </div>
     <div class="logo-wrap">

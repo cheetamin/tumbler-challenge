@@ -189,11 +189,11 @@ export function buildMap(host, { days, records, avatar, currentIdx, introTo = -1
   if (intro) {
     setTimeout(() => {
       if (walking || !document.body.contains(scroll)) return;
-      walkTo(introTo, { minDur: 1400, maxDur: 4200, speed: 750 }).then(() => onIntroDone && onIntroDone(introTo));
+      walkTo(introTo, { minDur: 2600, maxDur: 9000, speed: 1800 }).then(() => onIntroDone && onIntroDone(introTo));
     }, 450);
   }
 
-  function walkTo(i, { minDur = 900, maxDur = 2000, speed = 900 } = {}) {
+  function walkTo(i, { minDur = 1200, maxDur = 3200, speed = 1400 } = {}) {
     const target = sOfDay[i];
     if (Math.abs(target - s) < 2) {
       s = target; place(pointAt(s)); follow(pointAt(s).y);
@@ -214,7 +214,7 @@ export function buildMap(host, { days, records, avatar, currentIdx, introTo = -1
         place(p);
         const dir = (target > from ? 1 : -1) * Math.sign(p.dx || 1);
         walker.classList.toggle('flip', dir < 0);
-        const f = Math.floor((t - t0) / 150) % 3; // 발걸음 0.15초
+        const f = Math.floor((t - t0) / 170) % 3; // 발걸음 0.17초
         if (f !== lastFrame) { lastFrame = f; wimg.src = frames[f]; if (f === 0) sfx.step(); }
         follow(p.y);
         if (k < 1) requestAnimationFrame(step);

@@ -246,7 +246,8 @@ select.inp { background: url('../assets/icons/arrow_next.png') right 2px center 
 .map-head { position: relative; z-index: 2; padding: 6px 12px 0; }
 .map-head .banner { margin-top: 0; width: min(78%, 300px); }
 .map-wrap { position: relative; flex: 1; min-height: 0; z-index: 1; }
-.map-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.map-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; scrollbar-width: none; }
+.map-scroll::-webkit-scrollbar { display: none; }
 .map-world { position: relative; width: 100%; }
 .zone { position: absolute; left: 0; width: 100%; overflow: hidden; }
 .zone > img.zone-art { position: absolute; left: 0; width: 100%; height: auto; display: block; pointer-events: none; }
@@ -261,8 +262,8 @@ select.inp { background: url('../assets/icons/arrow_next.png') right 2px center 
 .deco { position: absolute; z-index: 2; pointer-events: none; transform: translate(-50%, -100%); }
 
 .node { position: absolute; z-index: 6; transform: translate(-50%, -50%); width: 96px; height: 96px; border: 0; background: none; padding: 0; cursor: pointer; }
-.node .stone { position: absolute; left: 50%; top: 58%; width: 66px; transform: translate(-50%, -50%); }
-.node .stamp { position: absolute; left: 50%; top: 52%; width: 40px; height: 40px; transform: translate(-50%, -50%); }
+.node .stone { position: absolute; left: 50%; top: 50%; width: 70px; transform: translate(-50%, -50%); }
+.node .stamp { position: absolute; left: 50%; top: 45%; width: 40px; height: 40px; transform: translate(-50%, -50%); }
 .node .sign { position: absolute; left: 50%; bottom: 64%; width: 84px; transform: translateX(-50%); }
 .node .sign img { width: 84px; display: block; }
 .node .sign .t { position: absolute; left: 0; right: 0; top: 13%; text-align: center; font-family: var(--f-pixel); font-weight: 700; line-height: 1.12; color: #4a2a0c; }

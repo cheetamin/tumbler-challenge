@@ -36,21 +36,21 @@ function walkFrames(avatar) {
 }
 
 export function buildMap(host, { days, records, avatar, currentIdx, onOpen, onLocked }) {
-  const W = host.clientWidth || 360;
+  const scroll = document.createElement('div');
+  scroll.className = 'map-scroll';
+  const world = document.createElement('div');
+  world.className = 'map-world';
+  scroll.appendChild(world);
+  host.appendChild(scroll);
+  // 그림 너비와 좌표 계산 너비를 똑같이 맞춤 (스크롤 막대 폭 제외)
+  const W = world.getBoundingClientRect().width || scroll.clientWidth || host.clientWidth || 360;
   const Hf = W * (ART.h / ART.w), Hc = Hf * (1 - CROP);
   const sizes = zoneSizes(days.length);
   const Z = sizes.length;
   const worldH = Hf + (Z - 1) * Hc;
   const zoneTop = (z) => (z === Z - 1 ? 0 : Hf + (Z - 2 - z) * Hc);
   const toWorld = (z, nx, ny) => ({ x: nx * W, y: zoneTop(z) + ny * Hf - (z === Z - 1 ? 0 : CROP * Hf) });
-
-  const scroll = document.createElement('div');
-  scroll.className = 'map-scroll';
-  const world = document.createElement('div');
-  world.className = 'map-world';
   world.style.height = `${worldH}px`;
-  scroll.appendChild(world);
-  host.appendChild(scroll);
 
   // 구역 그림
   for (let z = 0; z < Z; z++) {
@@ -61,6 +61,7 @@ export function buildMap(host, { days, records, avatar, currentIdx, onOpen, onLo
     const img = document.createElement('img');
     img.className = 'zone-art'; img.src = ART.src; img.alt = ''; img.decoding = 'async';
     img.style.top = `${z === Z - 1 ? 0 : -CROP * Hf}px`;
+    img.style.height = `${Hf}px`;
     zone.appendChild(img);
     world.appendChild(zone);
     for (const [name, nx, ny, w] of DECOS[z % DECOS.length]) {

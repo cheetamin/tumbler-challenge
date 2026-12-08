@@ -1,7 +1,7 @@
 // 학생용 화면: 시작 → 학급 입장 → 캐릭터 → 약속 → 모험 지도 / 나의 기록 / 친구들 / 우리 반 정원 → 일일 실천 → 최종 소감 → 모험 완료
 import { api, esc } from './api.js';
 import { audio, sfx, unlockAudio } from './audio.js';
-import { fade, iris, mosaic, push, curtain, blinds, swirl, shatter, silhouette, stampPop, sparkles, wait, fxEnabled, setFxEnabled, transitioning } from './fx.js';
+import { fade, iris, mosaic, push, curtain, blinds, swirl, bubbles, silhouette, stampPop, sparkles, wait, fxEnabled, setFxEnabled, transitioning } from './fx.js';
 import { buildMap, stampFor } from './map.js';
 import { drawCertificate, downloadCanvas, printImages } from './cert.js';
 import {
@@ -57,8 +57,40 @@ function clear() {
   [...root.children].forEach((c) => { if (!c.classList.contains('fx-layer')) c.remove(); });
   S.map = null;
 }
+// ---------------------------------------------------------------- 잘못 들어왔을 때: '내가 아니에요' 로그아웃 창
+function meLabel() { const m = S.st.me; return `${m.number ? `${m.number}번 ` : ''}${m.name}`; }
+function whoBar() {
+  return `<div class="who-bar"><span class="who-nm"><img class="ico" src="${ICON('friends')}" alt=""><span><b>${esc(meLabel())}</b> 친구로<br>들어왔어요</span></span>
+    <button type="button" class="who-out" id="notMe"><img class="ico" src="${ICON('exit')}" alt="">내가 아니에요</button></div>`;
+}
+async function doLogout(to = 'start') {
+  try { await api.post('/api/logout', { role: 'student' }); } catch { /* 무시 */ }
+  S.st = null; S.currentIdx = -1;
+  bubbles(() => go(to, {}, { replace: true }));
+}
+function confirmLogout() {
+  sfx.tap();
+  const p = h(`<div class="panel logout-panel">
+    <h2 class="panel-title" style="font-size:22px">로그아웃</h2>
+    <img class="spr out-hero" src="${CHAR('green_think')}" alt="">
+    <p class="who-line">지금 <b class="who-name">${esc(meLabel())}</b><br>친구로 들어와 있어요.</p>
+    <p class="panel-note">내 이름이 아니라면 나가서<br>반 코드와 이름을 다시 골라 주세요.</p>
+    <div class="btn-col">
+      <button type="button" class="btn green" id="outYes"><img class="ico" src="${ICON('exit')}" alt=""><span>나가서 다시 고르기</span></button>
+      <button type="button" class="btn" id="outNo"><img class="ico" src="${ICON('check')}" alt=""><span>맞아요, 계속할게요</span></button>
+    </div></div>`);
+  const close = modal(p);
+  p.querySelector('#outNo').addEventListener('click', () => { sfx.tap(); close(); });
+  p.querySelector('#outYes').addEventListener('click', () => { close(); doLogout('entry'); });
+}
+
+// 화면마다 어울리는 배경 음악
+const SCENE_BGM = { start: 'title', entry: 'title', character: 'title', plan: 'write', daily: 'write', final: 'garden', complete: 'party' };
+const TAB_BGM = { map: 'map', journal: 'write', friends: 'friends', garden: 'garden' };
 function screen(cls, bg) {
   clear();
+  const first = cls.split(' ')[0], tab = (cls.match(/tab-(\w+)/) || [])[1];
+  audio.scene(first === 'main' ? TAB_BGM[tab] || 'map' : SCENE_BGM[first] || 'title');
   const s = h(`<section class="scr ${cls}"><div class="scr-bg"></div></section>`);
   if (bg) s.querySelector('.scr-bg').style.backgroundImage = `url('${bg}')`;
   root.appendChild(s);
@@ -243,7 +275,7 @@ routes.character = ({ first } = {}) => {
   const me = S.st.me;
   let pick = me.avatar || 'green';
   const sc = h(`<div class="scr-scroll">
-    ${first ? '' : `<div class="topbar" style="padding-top:0"><button type="button" class="icon-btn" id="back" aria-label="뒤로"><img class="ico" src="${ICON('arrow_back')}" alt=""></button><div class="ttl">설정</div><div class="spacer"></div></div>`}
+    ${first ? whoBar() : `<div class="topbar" style="padding-top:0"><button type="button" class="icon-btn" id="back" aria-label="뒤로"><img class="ico" src="${ICON('arrow_back')}" alt=""></button><div class="ttl">설정</div><div class="spacer"></div></div>`}
     <div class="peek"><img class="spr" src="${CHAR('green_cheer')}" alt=""></div>
     <div class="panel">
       <h2 class="panel-title"><img class="ico" src="${ICON('leaf')}" alt="" style="width:26px;vertical-align:-3px"> 나의 텀블러 <img class="ico" src="${ICON('leaf')}" alt="" style="width:26px;vertical-align:-3px;transform:scaleX(-1)"></h2>
@@ -261,6 +293,7 @@ routes.character = ({ first } = {}) => {
   s.appendChild(sc);
   bindCounters(sc);
   const back = sc.querySelector('#back');
+  const notMe = sc.querySelector('#notMe'); if (notMe) notMe.addEventListener('click', confirmLogout);
   back && back.addEventListener('click', () => history.back());
   sc.querySelectorAll('.avatar-opt').forEach((b) => b.addEventListener('click', () => {
     pick = b.dataset.a; sfx.tap();
@@ -288,7 +321,7 @@ routes.plan = ({ first } = {}) => {
   const p = S.st.plan || {};
   const av = S.st.me.avatar;
   const sc = h(`<div class="scr-scroll">
-    ${first ? '' : `<div class="topbar" style="padding-top:0"><button type="button" class="icon-btn" id="back" aria-label="뒤로"><img class="ico" src="${ICON('arrow_back')}" alt=""></button><div class="ttl"></div><div class="spacer"></div></div>`}
+    ${first ? whoBar() : `<div class="topbar" style="padding-top:0"><button type="button" class="icon-btn" id="back" aria-label="뒤로"><img class="ico" src="${ICON('arrow_back')}" alt=""></button><div class="ttl"></div><div class="spacer"></div></div>`}
     <div class="banner small"><h1>나의 지구 지킴이<br>약속</h1></div>
     <div class="plan-hero"><img class="hero spr bob" src="${pose(av, 'wave')}" alt=""><div class="bubble"><span><img class="ico" src="${ICON('water_drop')}" alt="" style="width:22px;vertical-align:-4px"> 학교에서<br>텀블러를<br>사용해요!</span></div></div>
     <div class="panel">
@@ -304,6 +337,7 @@ routes.plan = ({ first } = {}) => {
   s.appendChild(sc);
   bindCounters(sc);
   const back = sc.querySelector('#back');
+  const notMe = sc.querySelector('#notMe'); if (notMe) notMe.addEventListener('click', confirmLogout);
   back && back.addEventListener('click', () => history.back());
   sc.querySelector('#ok').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
@@ -985,11 +1019,7 @@ function openSettings() {
   p.querySelector('#sChar').addEventListener('click', () => { close(); go('character', {}); });
   p.querySelector('#sPlan').addEventListener('click', () => { close(); go('plan', {}); });
   p.querySelector('#sClose').addEventListener('click', close);
-  p.querySelector('#sOut').addEventListener('click', async () => {
-    try { await api.post('/api/logout', { role: 'student' }); } catch { /* 무시 */ }
-    S.st = null; close(); S.currentIdx = -1;
-    shatter(() => go('start', {}, { replace: true }));
-  });
+  p.querySelector('#sOut').addEventListener('click', () => { close(); confirmLogout(); });
 }
 
 // ================================================================= 시작

@@ -51,7 +51,7 @@ with sync_playwright() as p:
     pg.fill('#memorable', '점심 물'); pg.fill('#difficulty', '깜빡함, 가방에 걸어 둠'); pg.fill('#promise', '계속 쓰기')
     pg.click('#ok'); mid('5_curtain', 2300); settle()
     pg.click('#home'); settle(); idle()
-    pg.click('#set'); pg.wait_for_selector('#sOut'); pg.click('#sOut'); mid('8_shatter_crack', 900); mid('8_shatter_fall', 2600); settle()
+    pg.click('#set'); pg.wait_for_selector('#sOut'); pg.click('#sOut'); pg.wait_for_selector('#outYes'); pg.click('#outYes'); mid('8_bubbles_in', 2600); mid('8_bubbles_out', 1900); settle()
     print('찍은 장면:', len(shots), shots)
     print('오류:', errs or '없음')
     b.close()

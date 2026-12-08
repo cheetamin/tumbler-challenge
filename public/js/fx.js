@@ -1,5 +1,5 @@
 // 게임형 장면 전환 9가지 + 작은 연출
-//  1 페이드 · 2 원형 닫힘 · 3 픽셀 모자이크 · 4 밀어내기 · 5 커튼 · 6 블라인드 · 7 소용돌이 · 8 유리 깨짐 · 9 텀블러 실루엣
+//  1 페이드 · 2 원형 닫힘 · 3 픽셀 모자이크 · 4 밀어내기 · 5 커튼 · 6 블라인드 · 7 소용돌이 · 8 비눗방울 · 9 텀블러 실루엣
 // 설정에서 '화면 전환 효과'를 끄면 모두 바로 바뀝니다.
 
 // window.__fxSlow: 검수할 때 전환을 느리게 재생해 중간 장면을 찍기 위한 배율 (기본 1)
@@ -281,84 +281,57 @@ export function swirl(swap) {
   }, swap);
 }
 
-// ================================================================= 8. 유리 깨짐 (옛 화면이 금 가며 조각나 떨어지고 새 화면이 드러남)
-function shardPolys() {
-  // 가운데에서 갈라지는 불규칙한 조각 (퍼센트 좌표)
-  const cx = 48 + Math.random() * 6, cy = 44 + Math.random() * 8;
-  const rim = [];
-  const pts = 14;
-  for (let i = 0; i < pts; i++) {
-    const a = (Math.PI * 2 * i) / pts + (Math.random() - 0.5) * 0.25;
-    // 사각형 테두리와 만나는 점
-    const dx = Math.cos(a), dy = Math.sin(a);
-    const tx = dx > 0 ? (100 - cx) / dx : dx < 0 ? -cx / dx : Infinity;
-    const ty = dy > 0 ? (100 - cy) / dy : dy < 0 ? -cy / dy : Infinity;
-    const t = Math.min(tx, ty);
-    rim.push([cx + dx * t, cy + dy * t, a]);
-  }
-  const corners = [[100, 100], [0, 100], [0, 0], [100, 0]].map(([x, y]) => [x, y, Math.atan2(y - cy, x - cx)]);
-  const polys = [];
-  const ring = [...rim, ...corners].map((p) => [p[0], p[1], (p[2] + Math.PI * 2) % (Math.PI * 2)]).sort((p, q) => p[2] - q[2]);
-  // 바깥 조각: 중심-테두리점-다음 테두리점(사이 모서리 포함)
-  let cur = [];
-  for (let i = 0; i <= ring.length; i++) {
-    const p = ring[i % ring.length];
-    const isRim = rim.some((r) => r[0] === p[0] && r[1] === p[1]);
-    cur.push(p);
-    if (isRim && cur.length > 1) {
-      // 중간에 한 번 더 금: 가까운 반지름에서 둘로 나눔
-      const mid = cur.length > 2 ? cur : null;
-      const poly = [[cx, cy], ...cur.map((q) => [q[0], q[1]])];
-      if (mid) polys.push(poly);
-      else {
-        const a = cur[0], b = cur[1];
-        const m = [cx + (a[0] + b[0] - 2 * cx) * 0.45, cy + (a[1] + b[1] - 2 * cy) * 0.45];
-        polys.push([[cx, cy], [a[0], a[1]], m]);
-        polys.push([m, [a[0], a[1]], [b[0], b[1]]]);
-        polys.push([[cx, cy], m, [b[0], b[1]]]);
-      }
-      cur = [p];
-    }
-  }
-  return { polys, cx, cy };
-}
-export function shatter(swap) {
+// ================================================================= 8. 몽글몽글 비눗방울 (동글동글 방울이 퐁퐁 피어나 화면을 덮었다가, 퐁 하고 터지며 새 화면)
+const BUBBLE_COLORS = ['#a5dc5b', '#8fd3ff', '#ffd21f', '#f8a8c6', '#d9f2a6', '#c7b8ff', '#7fd6b0'];
+const backOut = (k) => { const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+export function bubbles(swap) {
   return guard(async () => {
-    const cl = cloneScreen();
-    if (!cl) { await swap(); return; }
-    const l = layer();
-    const { polys, cx, cy } = shardPolys();
-    // 금 간 모습 (잠깐 멈춤)
-    const pieces = polys.map(() => {
-      const c = cl.node.cloneNode(true);
-      c.classList.add('fx-abs', 'shard');
-      l.appendChild(c);
-      c.querySelectorAll('.scr-scroll, .map-scroll').forEach((e, i) => { e.scrollTop = cl.scrolls[i] || 0; });
-      return c;
-    });
-    pieces.forEach((c, i) => { c.style.clipPath = `polygon(${polys[i].map(([x, y]) => `${x}% ${y}%`).join(',')})`; });
-    const cracks = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    cracks.setAttribute('viewBox', '0 0 100 100'); cracks.setAttribute('preserveAspectRatio', 'none');
-    cracks.classList.add('fx-cracks');
-    cracks.innerHTML = polys.map((p) => `<polygon points="${p.map(([x, y]) => `${x},${y}`).join(' ')}" />`).join('');
-    l.appendChild(cracks);
-    await wait(380);
-    await swap();
-    cracks.remove();
     const g = root().getBoundingClientRect();
-    const motion = polys.map((p) => {
-      const mx = p.reduce((a, q) => a + q[0], 0) / p.length, my = p.reduce((a, q) => a + q[1], 0) / p.length;
-      return { vx: (mx - cx) * 0.06 * g.width / 100, vy: -(2 + Math.random() * 3), rot: (Math.random() - 0.5) * 50, ox: mx, oy: my, delay: Math.random() * 120 };
+    const l = layer();
+    l.classList.add('fx-bubbles');
+    const cell = Math.max(56, Math.min(g.width, g.height) / 6);
+    const cols = Math.ceil(g.width / cell) + 1, rows = Math.ceil(g.height / cell) + 1;
+    const cx = g.width / 2, cy = g.height * 0.55, far = Math.hypot(cx, cy);
+    const list = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = (c + (r % 2) * 0.5) * cell + (Math.random() - 0.5) * cell * 0.4;
+        const y = r * cell * 0.9 + (Math.random() - 0.5) * cell * 0.4;
+        const size = cell * (1.55 + Math.random() * 0.5);
+        const d = document.createElement('div');
+        d.className = 'fx-bub';
+        d.style.setProperty('--c', BUBBLE_COLORS[(r * 3 + c * 5) % BUBBLE_COLORS.length]);
+        Object.assign(d.style, { left: `${x - size / 2}px`, top: `${y - size / 2}px`, width: `${size}px`, height: `${size}px`, transform: 'scale(0)' });
+        l.appendChild(d);
+        // 가운데에서 바깥으로 차례차례
+        list.push({ d, delay: (Math.hypot(x - cx, y - cy) / far) * 0.45 + Math.random() * 0.12 });
+      }
+    }
+    // 작은 방울들이 위로 떠오르기
+    const floaters = Array.from({ length: 14 }, () => {
+      const d = document.createElement('div');
+      d.className = 'fx-bub mini';
+      const sz = 10 + Math.random() * 22;
+      Object.assign(d.style, { left: `${Math.random() * g.width}px`, top: `${g.height + 20}px`, width: `${sz}px`, height: `${sz}px` });
+      l.appendChild(d);
+      return { d, speed: 0.6 + Math.random() * 0.6, wob: Math.random() * 6 };
     });
-    await tween(900, (k) => {
-      pieces.forEach((c, i) => {
-        const m = motion[i];
-        const t = Math.max(0, k * 900 - m.delay) / 900;
-        const x = m.vx * t * 60, y = (m.vy * t + 9 * t * t) * 60;
-        c.style.transformOrigin = `${m.ox}% ${m.oy}%`;
-        c.style.transform = `translate(${x}px, ${y}px) rotate(${m.rot * t}deg)`;
-        c.style.opacity = String(1 - Math.max(0, t - 0.6) * 2.5);
+    const T = 640;
+    await tween(T, (k) => {
+      list.forEach((b) => { const t = Math.min(1, Math.max(0, (k - b.delay) / 0.5)); b.d.style.transform = `scale(${t ? backOut(t) : 0})`; });
+      floaters.forEach((f) => { f.d.style.transform = `translate(${Math.sin(k * 8 + f.wob) * 10}px, ${-k * f.speed * g.height * 0.6}px)`; });
+    });
+    await swap();
+    await raf();
+    await imagesReady();
+    // 퐁! 하고 부풀었다가 사라지기 (바깥 방울부터)
+    await tween(620, (k) => {
+      list.forEach((b) => {
+        const t = Math.min(1, Math.max(0, (k - (0.45 - b.delay * 0.9)) / 0.45));
+        b.d.style.transform = `scale(${1 + t * 0.35})`;
+        b.d.style.opacity = String(1 - t);
       });
+      floaters.forEach((f) => { f.d.style.transform = `translate(${Math.sin((1 + k) * 8 + f.wob) * 10}px, ${-(0.6 + k * 0.8) * f.speed * g.height}px)`; f.d.style.opacity = String(1 - k); });
     });
   }, swap);
 }

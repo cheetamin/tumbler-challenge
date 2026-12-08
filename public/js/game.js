@@ -136,15 +136,12 @@ routes.start = () => {
       <a class="link-btn" href="/teacher">선생님 관리실</a>
       <button type="button" class="icon-btn" id="snd" aria-label="소리 켜기/끄기"><img class="ico" alt=""></button>
     </div>
-    <div class="title-wrap">
-      <div class="title-sign">
-        <img class="recycle ico" src="${ICON('earth')}" alt="">
-        <img class="leafL ico" src="${ICON('leaf')}" alt=""><img class="leafR ico" src="${ICON('leaf')}" alt="">
-        <h1>용기내<br>챌린지</h1>
-      </div>
+    <div class="logo-wrap">
+      <h1 class="sr-only">용기내 챌린지</h1>
+      <img class="logo-main spr" src="${A('logo.png')}" alt="용기내 챌린지 마크">
       <div class="ribbon cream subtitle-ribbon"><img class="ico" src="${ICON('seedling')}" alt="" style="width:20px;vertical-align:-4px"> 지구 지킴이의 모험 <img class="ico" src="${ICON('seedling')}" alt="" style="width:20px;vertical-align:-4px"></div>
     </div>
-    <div class="start-hero"><img class="hero spr" id="startHero" src="${pose(logged ? S.st.me.avatar : 'green', 'walk')}" alt="가방을 멘 텀블러 친구"></div>
+    <div class="start-hero" style="min-height:0;max-height:none"></div>
     <div class="start-actions">
       ${logged ? `<p class="who-line" style="color:#fff;text-shadow:2px 2px 0 #12351a">${esc(S.st.me.alias || S.st.me.name)}, 다시 만나서 반가워요!</p>` : ''}
       <button type="button" class="btn" id="go"><img class="ico" src="${ICON('seedling')}" alt=""><span>${logged ? '모험 이어 하기' : '활동 시작'}</span><img class="ico" src="${ICON('arrow_next')}" alt=""></button>
@@ -155,11 +152,6 @@ routes.start = () => {
   const updSnd = () => { snd.src = ICON(audio.state.muted ? 'audio_off' : 'audio_on'); };
   updSnd();
   sc.querySelector('#snd').addEventListener('click', () => { unlockAudio(); audio.setMuted(!audio.state.muted); updSnd(); sfx.tap(); });
-  // 제자리 걷기
-  const hero = sc.querySelector('#startHero');
-  const av = logged ? S.st.me.avatar || 'green' : 'green';
-  let f = 0;
-  const timer = setInterval(() => { if (!document.body.contains(hero)) return clearInterval(timer); f = (f + 1) % 3; hero.src = CHAR(`${av}_walk_0${f + 1}`); }, 260);
   sc.querySelector('#go').addEventListener('click', () => {
     unlockAudio(); sfx.open();
     mosaic(() => (logged ? nextScreenAfterLogin() : go('entry')));
@@ -382,8 +374,6 @@ function currentIdx() {
 }
 function tabMap(s) {
   const st = S.st;
-  const head = h(`<div class="map-head"><div class="banner small"><h1>지구 지킴이</h1><div class="sub">${total()}일 텀블러 실천 모험</div></div></div>`);
-  s.appendChild(head);
   const wrap = h('<div class="map-wrap"></div>');
   wrap.style.marginBottom = 'calc(var(--tabbar-h) + var(--safe-b))';
   s.appendChild(wrap);
@@ -403,6 +393,7 @@ function tabMap(s) {
       onLocked: (d, i) => toast(`${i + 1}일차는 ${fmtDate(d.date)}에 열려요. 조금만 기다려요!`),
       onOpen: (i, x, y) => openDay(i, x, y),
     });
+    wrap.appendChild(h(`<div class="map-badge" aria-hidden="true"><img class="spr" src="${A('logo_icon.png')}" alt=""><span>${total()}일 텀블러 모험</span></div>`));
     const pad = document.createElement('div');
     pad.style.cssText = 'height:84px;background:#3e8c2b';
     S.map.el.appendChild(pad);

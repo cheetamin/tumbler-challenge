@@ -27,7 +27,7 @@ function wrap(x, text, maxW) {
 }
 
 export async function drawCertificate(d) {
-  try { await Promise.all([document.fonts.load('60px Jua'), document.fonts.load('bold 30px Galmuri11')]); } catch { /* 글꼴 없으면 기본 글꼴 */ }
+  try { await Promise.all([document.fonts.load('60px Jua'), document.fonts.load('bold 30px Galmuri11'), document.fonts.load('bold 86px Galmuri11')]); } catch { /* 글꼴 없으면 기본 글꼴 */ }
   const W = 1080, H = 1528;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -52,15 +52,15 @@ export async function drawCertificate(d) {
   if (banner) x.drawImage(banner, (W - 700) / 2, 110, 700, 373);
   x.textAlign = 'center'; x.textBaseline = 'middle';
   x.fillStyle = '#1d4d22';
-  x.font = '86px Jua';
+  x.font = 'bold 76px Galmuri11, Jua';
   x.fillText('지구 지킴이', W / 2, 290);
-  x.font = '60px Jua';
+  x.font = 'bold 54px Galmuri11, Jua';
   x.fillText('인증서', W / 2, 376);
   // 캐릭터
   if (hero) x.drawImage(hero, W / 2 - 200, 470, 360, 360);
   if (medal && d.avatar && d.avatar !== 'green') x.drawImage(medal, W / 2 + 130, 520, 150, 150);
   // 이름
-  x.font = '64px Jua';
+  x.font = 'bold 60px Galmuri11, Jua';
   x.fillStyle = '#1d4d22';
   const who = d.showName ? d.name : (d.alias || '지구 지킴이');
   x.fillText(`${who}`, W / 2, 880);

@@ -281,8 +281,10 @@ select.inp { background: url('../assets/icons/arrow_next.png') right 2px center 
 .walker.flip img { transform: scaleX(-1); }
 .walker::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 2%; height: 8px; background: rgba(0, 0, 0, .22); border-radius: 50%; z-index: -1; }
 .start-flag { position: absolute; z-index: 5; transform: translate(-50%, -50%); background: var(--cream); font-family: var(--f-title); font-size: 13px; color: var(--forest); padding: 2px 8px; box-shadow: 0 0 0 2px var(--forest); }
-.map-foot { position: absolute; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b) + 4px); z-index: 6; padding: 0 16px; }
-.map-foot .btn { box-shadow: none; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .25)); }
+.map-foot { position: absolute; left: 0; right: 0; bottom: calc(var(--tabbar-h) + var(--safe-b)); z-index: 6; height: 74px; padding: 9px 16px 0;
+  background: var(--forest); box-shadow: 0 -4px 0 var(--forest-dark), inset 0 -4px 0 var(--forest-dark); }
+.map-foot .btn { box-shadow: none; }
+.map-scroll { background: #3e8c2b; }
 .map-tip { position: absolute; left: 12px; right: 12px; top: 6px; z-index: 7; }
 .final-callout { margin: 0 0 8px; }
 

@@ -375,7 +375,7 @@ function currentIdx() {
 function tabMap(s) {
   const st = S.st;
   const wrap = h('<div class="map-wrap"></div>');
-  wrap.style.marginBottom = 'calc(var(--tabbar-h) + var(--safe-b))';
+  wrap.style.marginBottom = 'calc(var(--tabbar-h) + var(--safe-b) + 78px)';
   s.appendChild(wrap);
   if (st.final_open && !st.reflection) {
     wrap.appendChild(h(`<div class="map-tip"><div class="msg info" style="margin:0">🏁 마지막 모험 날이에요! 최종 소감을 쓰고 인증서를 받아요.</div></div>`));
@@ -394,9 +394,6 @@ function tabMap(s) {
       onOpen: (i, x, y) => openDay(i, x, y),
     });
     wrap.appendChild(h(`<div class="map-badge" aria-hidden="true"><img class="spr" src="${A('logo_icon.png')}" alt=""><span>${total()}일 텀블러 모험</span></div>`));
-    const pad = document.createElement('div');
-    pad.style.cssText = 'height:84px;background:#3e8c2b';
-    S.map.el.appendChild(pad);
   });
   foot.querySelector('button').addEventListener('click', async () => {
     if (act.disabled || !S.map || S.map.walking) return;

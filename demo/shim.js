@@ -15,7 +15,7 @@ window.confirm = () => true;
 globalThis.__TC_DEMO_COOKIE = true;
 const STORE = 'tc-demo-db-v1';
 const JAR = 'tc-demo-jar-v1';
-const env = { PEPPER: 'demo-only-pepper-not-secret-000000', ADMIN_PASSWORD: 'admin1234' };
+const env = { PEPPER: 'demo-only-pepper-not-secret-000000' };
 let db;
 const jar = new Map(Object.entries((() => { try { return JSON.parse(localStorage.getItem(JAR) || '{}'); } catch { return {}; } })()));
 const saveJar = () => { try { localStorage.setItem(JAR, JSON.stringify(Object.fromEntries(jar))); } catch { /* 무시 */ } };

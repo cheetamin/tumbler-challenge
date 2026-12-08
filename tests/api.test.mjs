@@ -64,6 +64,30 @@ await test('학급 코드 + 비밀번호 로그인 / 틀린 비밀번호 거절'
   const ok = await new Client().post('/api/teacher/class-login', { code: CODE_A, password: 'teacher-a-pw' });
   assert.equal(ok.status, 200);
 });
+await test('새 학급은 비밀번호(PIN) 없이 이름만 골라 입장', async () => {
+  const l = await new Client().get(`/api/class/lookup?code=${CODE_A}`);
+  assert.equal(l.data.class.require_pin, false);
+});
+await test('교사가 반 코드를 바꾸면 새 코드로만 조회, 다른 반 코드와 중복 불가', async () => {
+  const NEW = CODE_A + 'X';
+  assert.equal((await teacherA.patch('/api/teacher/class', { code: CODE_B })).status, 409);
+  assert.equal((await teacherA.patch('/api/teacher/class', { code: 'ab' })).status, 400);
+  assert.equal((await teacherA.patch('/api/teacher/class', { code: NEW.toLowerCase() })).status, 200);
+  assert.equal((await new Client().get(`/api/class/lookup?code=${CODE_A}`)).status, 404);
+  assert.equal((await new Client().get(`/api/class/lookup?code=${NEW}`)).status, 200);
+  assert.equal((await new Client().post('/api/teacher/class-login', { code: NEW, password: 'teacher-a-pw' })).status, 200);
+  assert.equal((await teacherA.patch('/api/teacher/class', { code: CODE_A })).status, 200);
+});
+await test('전체 관리자: 틀린 비밀번호 거절 (맞는 비밀번호는 ADMIN_PW 환경 변수로 줄 때만 검사)', async () => {
+  const adm = new Client();
+  assert.equal((await adm.post('/api/admin/login', { password: 'wrong-pw' })).status, 401);
+  assert.equal((await adm.get('/api/admin/overview')).status, 401);
+  if (process.env.ADMIN_PW) {
+    assert.equal((await adm.post('/api/admin/login', { password: process.env.ADMIN_PW })).status, 200);
+    const o = await adm.get('/api/admin/overview');
+    assert.ok(o.data.classes.some((c) => c.code === CODE_A));
+  }
+});
 await test('명단 붙여넣기 (21명) + 같은 번호 중복 검사 + 같은 이름 허용', async () => {
   const names = ['김하윤', '박지호', '이서연', '정민준', '최예린', '강도윤', '조수아', '윤시우', '장하린', '임준서', '한지우', '오서준', '서아린', '신유준', '권하은', '황도현', '안지안', '송예준', '전다은', '홍건우', '김하윤'];
   const dup = await teacherA.post('/api/teacher/students', { students: [{ number: 1, name: 'a' }, { number: 1, name: 'b' }] });
@@ -71,6 +95,7 @@ await test('명단 붙여넣기 (21명) + 같은 번호 중복 검사 + 같은 �
   const r = await teacherA.post('/api/teacher/students', { students: names.map((name, i) => ({ number: i + 1, name })) });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.added, 21);
+  await teacherA.patch('/api/teacher/class', { require_pin: true }); // PIN 기능은 서버에 남아 있어 함께 검사
   const p = await teacherA.get('/api/teacher/pins');
   pins = p.data.pins;
   assert.equal(pins.length, 21);

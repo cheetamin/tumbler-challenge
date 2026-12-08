@@ -543,8 +543,8 @@ async function registerClass(env, request, body) {
     await env.DB.batch([
       env.DB.prepare('INSERT INTO teachers (id, display_name, pw_hash, pw_salt, school, region, school_code, created_at) VALUES (?,?,?,?,?,?,?,?)')
         .bind(tid, '선생님', hash, salt, school.name, school.region, school.code, now),
-      env.DB.prepare(`INSERT INTO classes (id, teacher_id, code, name, title, plan_start, plan_count, plan_skip_weekends, plan_excluded, created_at, updated_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?)`).bind(cid, tid, code, className, DEFAULT_TITLE, start, 5, 1, '[]', now, now),
+      env.DB.prepare(`INSERT INTO classes (id, teacher_id, code, name, title, require_pin, plan_start, plan_count, plan_skip_weekends, plan_excluded, created_at, updated_at)
+        VALUES (?,?,?,?,?,0,?,?,?,?,?,?)`).bind(cid, tid, code, className, DEFAULT_TITLE, start, 5, 1, '[]', now, now),
       ...dates.map((d) => env.DB.prepare('INSERT INTO activity_days (class_id, date) VALUES (?,?)').bind(cid, d)),
     ]);
   } catch (e) {
@@ -597,7 +597,6 @@ async function teacherOverview(env, request) {
     FROM records r JOIN students st ON st.id = r.student_id WHERE r.class_id = ? AND st.is_demo = 0`).bind(c.id).all();
   const { results: plans } = await env.DB.prepare('SELECT p.student_id FROM plans p JOIN students st ON st.id = p.student_id WHERE st.class_id = ?').bind(c.id).all();
   const { results: refls } = await env.DB.prepare('SELECT r.student_id FROM reflections r JOIN students st ON st.id = r.student_id WHERE st.class_id = ?').bind(c.id).all();
-  const { results: fbs } = await env.DB.prepare("SELECT subject_id FROM feedback WHERE role = 'student' AND class_id = ?").bind(c.id).all();
   const daySet = new Set(days);
   const orphan = recs.filter((r) => !daySet.has(r.date));
   const tfb = await env.DB.prepare("SELECT answers_json, comment FROM feedback WHERE role = 'teacher' AND subject_id = ?").bind(c.teacher_id).first();
@@ -609,12 +608,12 @@ async function teacherOverview(env, request) {
       school: c.school, region_name: REGION_NAME[c.region] || '' },
     days,
     students: students.map((s) => ({ ...s, has_pin: !!s.has_pin, active: !!s.active, has_plan: plans.some((p) => p.student_id === s.id),
-      has_reflection: refls.some((p) => p.student_id === s.id), survey_done: fbs.some((f) => f.subject_id === s.id) })),
+      has_reflection: refls.some((p) => p.student_id === s.id) })),
     records: recs.filter((r) => daySet.has(r.date)).map((r) => ({ ...r, shared: !!r.shared, hidden: !!r.hidden, has_photo: !!r.has_photo, excused_by_teacher: !!r.excused_by_teacher })),
     orphan_records: orphan.map((r) => ({ student_id: r.student_id, date: r.date, status: r.status })),
     garden: g,
     teacher_feedback: tfb ? { answers: safeParse(tfb.answers_json, []), comment: tfb.comment } : null,
-    survey_ready: recs.filter((r) => r.status !== 'excused').length >= 3,
+    survey_ready: !!days.length && today() >= days[Math.min(2, days.length - 1)] && recs.some((r) => r.status !== 'excused'),
   });
 }
 
@@ -626,11 +625,18 @@ async function teacherUpdateClass(env, request, body) {
   const requirePin = body.require_pin === undefined ? c.require_pin : (body.require_pin ? 1 : 0);
   const feed = body.feed_display === undefined ? c.feed_display : (['anon', 'alias', 'number'].includes(body.feed_display) ? body.feed_display : 'anon');
   const school = body.school === undefined ? c.school : str(body.school, 40, { label: '학교 이름' }).trim();
-  await env.DB.batch([
-    env.DB.prepare('UPDATE classes SET name = ?, title = ?, require_pin = ?, feed_display = ?, updated_at = ? WHERE id = ?').bind(name, title, requirePin, feed, clock(), c.id),
-    env.DB.prepare('UPDATE teachers SET school = ? WHERE id = ?').bind(school, c.teacher_id),
-  ]);
-  return json({ ok: true });
+  const code = body.code === undefined ? c.code : validClassCode(body.code);
+  try {
+    await env.DB.batch([
+      env.DB.prepare('UPDATE classes SET name = ?, title = ?, require_pin = ?, feed_display = ?, code = ?, updated_at = ? WHERE id = ?').bind(name, title, requirePin, feed, code, clock(), c.id),
+      env.DB.prepare('UPDATE teachers SET school = ? WHERE id = ?').bind(school, c.teacher_id),
+    ]);
+  } catch (e) {
+    if (String(e.message || e).includes('UNIQUE')) throw new HttpError(409, 'code_taken', '이미 다른 학급이 쓰고 있는 코드예요. 다른 코드로 정해 주세요.');
+    throw e;
+  }
+  if (code !== c.code) await audit(env, { classId: c.id, role: 'teacher', actorId: c.teacher_id, event: 'code_changed' });
+  return json({ ok: true, code });
 }
 
 /** 활동 기간 저장. 기존 학생 기록은 절대 지우지 않습니다. */
@@ -780,11 +786,9 @@ async function teacherStudentDetail(env, request, id) {
   const { results: recs } = await env.DB.prepare(`SELECT r.*, (SELECT COUNT(*) FROM reactions x WHERE x.record_id = r.id) AS hearts FROM records r WHERE r.student_id = ? ORDER BY r.date`).bind(st.id).all();
   const plan = await env.DB.prepare('SELECT reason, method, remember, updated_at FROM plans WHERE student_id = ?').bind(st.id).first();
   const refl = await env.DB.prepare('SELECT memorable, difficulty, promise, learned, updated_at FROM reflections WHERE student_id = ?').bind(st.id).first();
-  const fb = await env.DB.prepare("SELECT answers_json, comment FROM feedback WHERE role = 'student' AND subject_id = ?").bind(st.id).first();
   return json({
     student: { id: st.id, number: st.number, name: st.name, alias: st.alias, avatar: st.avatar, active: !!st.active },
     plan: plan || null, reflection: refl || null, records: recs.map((r) => ({ ...recordOut(r), hearts: r.hearts })),
-    survey: fb ? { answers: safeParse(fb.answers_json, []), comment: fb.comment } : null,
   });
 }
 
@@ -838,7 +842,6 @@ async function teacherExport(env, request) {
     JOIN students st ON st.id = r.student_id WHERE r.class_id = ? AND st.is_demo = 0 ORDER BY r.date`).bind(c.id).all();
   const { results: plans } = await env.DB.prepare('SELECT p.* FROM plans p JOIN students st ON st.id = p.student_id WHERE st.class_id = ? AND st.is_demo = 0').bind(c.id).all();
   const { results: refls } = await env.DB.prepare('SELECT r.* FROM reflections r JOIN students st ON st.id = r.student_id WHERE st.class_id = ? AND st.is_demo = 0').bind(c.id).all();
-  const { results: fbs } = await env.DB.prepare("SELECT subject_id, answers_json, comment FROM feedback WHERE role = 'student' AND class_id = ?").bind(c.id).all();
   await audit(env, { classId: c.id, role: 'teacher', actorId: c.teacher_id, event: 'class_exported' });
   return json({
     exported_at: clock(), format: 'tumbler-challenge/v1',
@@ -849,7 +852,6 @@ async function teacherExport(env, request) {
       ...s, active: !!s.active,
       plan: plans.find((p) => p.student_id === s.id) || null,
       reflection: refls.find((p) => p.student_id === s.id) || null,
-      survey: (() => { const f = fbs.find((x) => x.subject_id === s.id); return f ? { answers: safeParse(f.answers_json, []), comment: f.comment } : null; })(),
       records: recs.filter((r) => r.student_id === s.id).map((r) => ({ ...recordOut(r), hearts: r.hearts, in_plan: days.includes(r.date) })),
     })),
     note: '사진 파일과 PIN 은 내보내기에 포함되지 않습니다.',
@@ -938,13 +940,19 @@ async function requireAdmin(env, request) {
   const want = (await adminToken(env, e)).split('.')[1];
   if (!timingSafeEqualHex(sig, want)) throw new HttpError(401, 'admin_login_required', '관리자 로그인이 필요해요.');
 }
+// 전체 관리자 비밀번호: Cloudflare 비밀값 ADMIN_PASSWORD 가 있으면 그것을, 없으면 아래 해시(PBKDF2-SHA256 10만 회)와 비교합니다.
+// (공개 저장소에 비밀번호 원문이 남지 않도록 해시만 둡니다)
+const ADMIN_PW_SALT = '74756d626c65722d61646d696e2d7631';
+const ADMIN_PW_HASH = '701781eda538767ac8f48b2a107734f9fea4a5a48b09f62ad4b00c2f958a0e71';
 async function adminLogin(env, request, body) {
-  if (!env.ADMIN_PASSWORD) throw new HttpError(503, 'admin_disabled', '관리자 화면이 꺼져 있어요. 서버에 ADMIN_PASSWORD 비밀값을 설정해 주세요.');
   const ipKey = `admin-ip:${ip(request)}`;
   await assertNotLocked(env, ipKey);
   const pw = str(body.password, 200, { required: true, label: '관리자 비밀번호' });
   const p = pepper(env);
-  if (!timingSafeEqualHex(await hmac(p, `adminpw:${pw}`), await hmac(p, `adminpw:${env.ADMIN_PASSWORD}`))) {
+  const ok = env.ADMIN_PASSWORD
+    ? timingSafeEqualHex(await hmac(p, `adminpw:${pw}`), await hmac(p, `adminpw:${env.ADMIN_PASSWORD}`))
+    : timingSafeEqualHex(await pbkdf2(pw, ADMIN_PW_SALT, 100000), ADMIN_PW_HASH);
+  if (!ok) {
     await recordFailure(env, ipKey, 5, 30 * 60e3, 30 * 60e3);
     throw new HttpError(401, 'bad_admin_password', '관리자 비밀번호가 맞지 않아요.');
   }

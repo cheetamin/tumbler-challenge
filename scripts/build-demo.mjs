@@ -19,7 +19,7 @@ for (const f of walk(out)) {
   let s = fs.readFileSync(f, 'utf8');
   // JS·HTML 안의 이미지 주소는 문서 기준, CSS 안의 주소는 CSS 파일 기준으로 풀립니다.
   const prefix = f.includes(`${path.sep}css${path.sep}`) ? '../' : './';
-  s = s.replace(/(['"(`])\/(assets|css|js|fonts)\//g, `$1${prefix}$2/`);
+  s = s.replace(/(['"(`])\/(assets|css|js|fonts|vendor)\//g, `$1${prefix}$2/`);
   fs.writeFileSync(f, s);
 }
 // 미리보기 창이 예전 파일을 기억하지 않도록 모든 모듈 주소에 버전 붙이기

@@ -162,7 +162,8 @@ routes.start = () => {
 // ================================================================= 2. 학급 입장
 routes.entry = () => {
   const s = screen('entry', BG('school_courtyard'));
-  const last = (() => { try { return localStorage.getItem('tc_last_code') || ''; } catch { return ''; } })();
+  const urlCode = (new URLSearchParams(location.search).get('code') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  const last = urlCode || (() => { try { return localStorage.getItem('tc_last_code') || ''; } catch { return ''; } })();
   const sc = h(`<div class="scr-scroll">
     <div class="topbar" style="padding-top:0"><button type="button" class="icon-btn" id="back" aria-label="처음 화면으로"><img class="ico" src="${ICON('arrow_back')}" alt=""></button><div class="ttl"></div><div class="spacer"></div></div>
     <div class="peek"><img class="spr" src="${CHAR('green_wave')}" alt=""></div>
@@ -188,7 +189,9 @@ routes.entry = () => {
     codeEl.value = codeEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (cls) { cls = null; found.innerHTML = ''; goBtn.querySelector('span').textContent = '우리 반 찾기'; }
   });
-  sc.querySelector('#f1').addEventListener('submit', async (e) => {
+  const form = sc.querySelector('#f1');
+  if (urlCode) setTimeout(() => form.requestSubmit ? form.requestSubmit() : goBtn.click(), 50); // QR로 들어오면 바로 우리 반 찾기
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     sc.querySelector('.err-slot').innerHTML = '';
     if (!cls) {
@@ -575,6 +578,8 @@ routes.daily = ({ idx }) => {
       if (idx === total() - 1) { try { await refresh(); } catch { /* 다음에 */ } }
       await mosaic(() => go('main', { tab: 'map' }, { replace: true }));
       S.busy = false;
+      // 3일 이상 기록하면 만족도 조사 (한 번만)
+      if (S.st.counts.recorded >= 3 && !S.st.survey_done && !S.st.demo) setTimeout(() => openSurvey(), 900);
     } catch (er) {
       S.busy = false;
       saveBtn.disabled = false; saveBtn.querySelector('span').textContent = '기록 저장';
@@ -919,7 +924,6 @@ routes.complete = ({ fresh } = {}) => {
   sc.querySelector('#print').addEventListener('click', async () => { if (!cv) await make(); printImages([cv.toDataURL('image/png')]); });
   sc.querySelector('#journal').addEventListener('click', () => go('main', { tab: 'journal' }, { replace: true }));
   sc.querySelector('#home').addEventListener('click', () => mosaic(() => go('main', { tab: 'map' }, { replace: true })));
-  if (fresh && !st.survey_done && !st.demo) setTimeout(() => { if (document.body.contains(sc)) openSurvey(); }, 5000);
 };
 
 // ---------------------------------------------------------------- 만족도 조사 (학생)
@@ -942,7 +946,7 @@ function openSurvey() {
     if (sv.questions.some((_, i) => !ans[i])) return errBox(p, { message: '모든 질문에 답해 주세요.' });
     try {
       await api.post('/api/student/survey', { answers: ans, comment: p.querySelector('#svc').value }, { retry: true });
-      S.st.survey_done = true; close(); toast('고마워요! 선생님께 잘 전달할게요.');
+      S.st.survey_done = true; close(); toast('고마워요! 더 재미있는 모험을 만드는 데 쓸게요.');
     } catch (er) { errBox(p, er); }
   });
 }

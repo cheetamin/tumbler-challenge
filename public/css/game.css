@@ -535,3 +535,5 @@ input[type=range] { width: 100%; accent-color: var(--leaf); height: 32px; }
 .scene-block.podium { background-image: url('../assets/backgrounds/celebration_podium.webp'); background-position: center 72%; }
 .scene-block .garden-stage, .scene-block .complete-stage { margin: 0; }
 .scene-block .garden-stage .ground, .scene-block .complete-stage .podium { display: none; }
+
+[hidden] { display: none !important; }

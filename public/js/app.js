@@ -17,6 +17,10 @@ if (window.TC_DEMO) {
   }, true);
 }
 const css = (name) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`../css/${name}`, import.meta.url).href; document.head.appendChild(l); };
-if (view === 'teacher') { css('teacher.css'); import('./teacher.js').then((m) => m.startTeacher(mount)); }
+if (view === 'teacher') {
+  css('teacher.css');
+  const q = document.createElement('script'); q.src = '/vendor/qrcode.js'; document.head.appendChild(q); // 학급 입장 QR (MIT, Kazuhiko Arase)
+  import('./teacher.js').then((m) => m.startTeacher(mount));
+}
 else if (view === 'admin') { css('teacher.css'); import('./admin.js').then((m) => m.startAdmin(mount)); }
 else { css('game.css'); mount.id = 'game'; import('./game.js').then((m) => m.startGame(mount)); }

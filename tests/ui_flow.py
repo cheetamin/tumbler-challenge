@@ -13,7 +13,12 @@ H_JSON = {'Content-Type': 'application/json', 'X-TC': '1'}
 log = []
 
 def kst_today():
-    return (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).date()
+    return (datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=9)).date()
+
+def idle(page):
+    # 지도를 열면 물병이 출발 지점에서 걸어오므로, 다 걸을 때까지 기다림
+    page.wait_for_timeout(700)
+    page.wait_for_function("() => !document.querySelector('.map-scroll.busy')", timeout=20000)
 
 def shot(page, name):
     page.wait_for_timeout(350)
@@ -68,7 +73,8 @@ with sync_playwright() as p:
     page.click('#go')
     page.wait_for_selector('#who')
     page.select_option('#who', lookup[0]['id'])
-    page.fill('#pin', pins[0]['pin'])
+    if page.query_selector('#pin'):
+        page.fill('#pin', pins[0]['pin'])
     shot(page, '02b_entry_found')
     page.click('#go')
     page.wait_for_selector('.avatar-grid')
@@ -85,7 +91,9 @@ with sync_playwright() as p:
     page.fill('#remember', '전날 밤 가방 옆에 텀블러를 챙겨 둬요.')
     page.click('#ok')
     page.wait_for_selector('.node')
-    page.wait_for_timeout(1300)
+    page.wait_for_timeout(1500)
+    shot(page, '05a_map_intro_walk')
+    idle(page)
     shot(page, '05_map')
     # 미래 날짜 누르기 → 잠김 안내
     nodes = page.query_selector_all('.node.future')
@@ -154,7 +162,7 @@ with sync_playwright() as p:
     # 다시 접속 → 같은 기록
     page.reload()
     page.wait_for_selector('.node', timeout=8000)
-    page.wait_for_timeout(800)
+    idle(page)
     rec_ok = page.evaluate("document.querySelector('.hud .pill').textContent")
     log.append('재접속 후 HUD: ' + rec_ok)
 
@@ -163,7 +171,7 @@ with sync_playwright() as p:
     assert rr.ok
     page.reload()
     page.wait_for_selector('.map-foot .btn', timeout=8000)
-    page.wait_for_timeout(800)
+    idle(page)
     shot(page, '13_map_final_open')
     page.click('.map-foot .btn')
     page.wait_for_selector('#memorable', timeout=8000)

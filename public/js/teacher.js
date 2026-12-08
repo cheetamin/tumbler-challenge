@@ -8,6 +8,7 @@ import { drawCertificate } from './cert.js';
 let root;
 const T = { data: null, tab: 'home' };
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const STAMP = { yes: '<img src="/assets/icons/stamp_success.png" alt="">', no: '<img src="/assets/icons/stamp_try_again.png" alt="">' };
 const ST = { yes: ['✔', 'yes', '실천'], no: ['△', 'no', '다음에 도전'], excused: ['결', 'exc', '결석·쉬는 날'] };
 
 function msg(el, text, kind = 'err') {
@@ -43,7 +44,7 @@ function qrSvg(text, cell = 6) {
   return q.createSvgTag({ cellSize: cell, margin: 2, scalable: true });
 }
 function showQrBig(code) {
-  const m = modal(`<div style="text-align:center"><h2 style="font-family:Galmuri11,Jua;font-weight:700;color:#1d4d22;margin:0 0 4px">용기내 챌린지 입장</h2>
+  const m = modal(`<div style="text-align:center"><h2 class="no-ico" style="justify-content:center">용기내 챌린지 입장</h2>
     <p style="font-size:20px;margin:0 0 8px">반 코드 <b style="font-family:Galmuri11,monospace;font-size:34px;letter-spacing:3px;background:#ffd21f;padding:2px 10px">${esc(code)}</b></p>
     <div style="width:min(70vh,92%);margin:0 auto">${qrSvg(joinUrl(code), 10)}</div>
     <p class="t-help" style="font-size:15px">휴대폰 카메라로 비추면 바로 우리 반 입장 화면이 열려요 · ${esc(joinUrl(code))}</p></div>`);
@@ -53,20 +54,20 @@ function showQrBig(code) {
 // ================================================================= 입장 (내 학급 관리 / 새 학급 만들기)
 function renderEntry(mode = 'login') {
   root.innerHTML = '';
-  const w = h(`<div class="t-entry">
-    <div class="logo"><img src="/assets/characters/green_write.png" alt=""><h1>용기내 챌린지 관리실</h1><p class="t-help">학급마다 따로 운영돼요. 다른 학급의 정보는 볼 수 없어요.</p></div>
-    <div class="t-tabs2"><button type="button" data-m="login" aria-pressed="${mode === 'login'}">내 학급 관리</button><button type="button" data-m="new" aria-pressed="${mode === 'new'}">새 학급 만들기</button></div>
-    <div class="t-card" id="box"></div>
-    <p class="t-help" style="text-align:center"><a href="/">← 학생 화면으로</a> · <a href="/admin">전체 관리자</a></p>
-  </div>`);
+  const w = h(`<div class="t-scene"><div class="t-entry">
+    <div class="logo"><img class="mark" src="/assets/logo.png" alt="용기내 챌린지"><h1>선생님 관리실</h1><span class="ribbon">학급마다 따로 운영돼요 · 다른 학급의 정보는 볼 수 없어요</span></div>
+    <div class="t-tabs2" role="tablist"><button type="button" data-m="login" aria-pressed="${mode === 'login'}"><img src="/assets/icons/home_school.png" alt="">내 학급 관리</button><button type="button" data-m="new" aria-pressed="${mode === 'new'}"><img src="/assets/icons/seedling.png" alt="">새 학급 만들기</button></div>
+    <div style="position:relative"><img class="buddy l" src="/assets/characters/green_write.png" alt=""><img class="buddy r" src="/assets/characters/pink_idle.png" alt=""><div class="t-card" id="box"></div></div>
+    <nav class="t-foot-links"><a href="/"><img src="/assets/icons/arrow_back.png" alt="">학생 화면으로</a><a href="/admin"><img src="/assets/icons/medal.png" alt="">전체 관리자</a></nav>
+  </div></div>`);
   root.appendChild(w);
   w.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => renderEntry(b.dataset.m)));
   const box = w.querySelector('#box');
   if (mode === 'login') {
-    box.innerHTML = `<form id="f"><h2>내 학급 관리</h2>
+    box.innerHTML = `<form id="f"><h2 style="--ico:url(/assets/icons/lock.png)">우리 반 관리실 열기</h2>
       <label class="t-lb" for="code">학급 코드</label><input class="t-in" id="code" autocapitalize="characters" autocomplete="username" required>
       <label class="t-lb" for="pw">선생님 비밀번호</label><input class="t-in" id="pw" type="password" autocomplete="current-password" required>
-      <div id="m"></div><div class="t-row"><button class="t-btn pri" type="submit">관리실 들어가기</button></div></form>`;
+      <div id="m"></div><div class="t-row" style="justify-content:center"><button class="t-btn pri" type="submit" style="min-width:220px"><span>관리실 들어가기 ▶</span></button></div></form>`;
     box.querySelector('#f').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
@@ -77,10 +78,10 @@ function renderEntry(mode = 'login') {
     return;
   }
   let school = null;
-  box.innerHTML = `<form id="f"><h2>새 학급 만들기</h2>
+  box.innerHTML = `<form id="f"><h2 style="--ico:url(/assets/icons/seedling.png)">새 학급 만들기</h2>
     <label class="t-lb">학교 찾기 (나이스 학교 정보)</label>
     <div class="t-row" style="flex-wrap:nowrap"><select class="t-in" id="rg" style="width:110px">${REGIONS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select>
-      <input class="t-in" id="q" placeholder="예) 행복초등학교"><button type="button" class="t-btn" id="sbtn">검색</button></div>
+      <input class="t-in" id="q" placeholder="예) 행복초등학교"><button type="button" class="t-btn yel" id="sbtn"><span>검색</span></button></div>
     <div id="sl"></div>
     <p class="t-help" id="picked">검색이 안 되면 학교 이름을 직접 적어도 돼요.</p>
     <label class="t-lb" for="cn">학급 이름</label><input class="t-in" id="cn" maxlength="40" placeholder="예) 4학년 4반 사랑가득반" required>
@@ -88,7 +89,7 @@ function renderEntry(mode = 'login') {
     <label class="t-lb" for="pw">선생님 비밀번호 (6자 이상)</label><input class="t-in" id="pw" type="password" autocomplete="new-password" required>
     <label class="t-lb" for="pw2">비밀번호 확인</label><input class="t-in" id="pw2" type="password" autocomplete="new-password" required>
     <p class="t-help">학급 코드 + 비밀번호로 언제든 관리실에 들어올 수 있어요. 비밀번호는 서버에 암호화되어 저장되며 되찾을 수 없으니 꼭 기억해 주세요.</p>
-    <div id="m"></div><div class="t-row"><button class="t-btn pri" type="submit">학급 만들기</button></div></form>`;
+    <div id="m"></div><div class="t-row" style="justify-content:center"><button class="t-btn pri" type="submit" style="min-width:220px"><span>학급 만들기 ▶</span></button></div></form>`;
   const sl = box.querySelector('#sl');
   box.querySelector('#cc').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
   async function search() {
@@ -119,7 +120,7 @@ function renderEntry(mode = 'login') {
         password: box.querySelector('#pw').value, password2: box.querySelector('#pw2').value,
       });
       await loadDash();
-      const m = modal(`<h2 style="font-family:Jua;color:#1d4d22;font-weight:400">학급을 만들었어요!</h2>
+      const m = modal(`<h2 style="--ico:url(/assets/icons/star.png)">학급을 만들었어요!</h2>
         <p>학급 코드: <b style="font-family:Galmuri11;font-size:22px">${esc(r.code)}</b></p>
         <ol><li><b>학생 명단</b>에서 번호·이름을 붙여 넣어 주세요.</li><li><b>활동 기간</b>에서 시작일과 실천 일수를 정해 주세요. (지금은 다음 평일부터 5일로 되어 있어요)</li><li><b>현황</b> 맨 위의 반 코드·QR을 학생들에게 보여 주세요. 반 코드는 언제든 바꿀 수 있어요.</li></ol>`);
       void m;
@@ -132,17 +133,18 @@ async function loadDash(tab) {
   T.data = await api.get('/api/teacher/overview', { noAuthHook: true });
   renderDash(tab || T.tab);
 }
-const NAV = [['home', '현황'], ['students', '학생 명단'], ['days', '활동 기간'], ['records', '기록 보기'], ['export', '내보내기·인쇄'], ['settings', '설정']];
+const NAV = [['home', '현황', 'home_school'], ['students', '학생 명단', 'friends'], ['days', '활동 기간', 'calendar'], ['records', '기록 보기', 'journal'], ['export', '내보내기·인쇄', 'save'], ['settings', '설정', 'settings']];
 function renderDash(tab = 'home') {
   T.tab = tab;
   const d = T.data;
   root.innerHTML = '';
-  root.appendChild(h(`<header class="t-top"><img src="/assets/icons/tumbler.png" alt=""><h1>${esc(d.class.name)}<small>${esc(d.class.school || '')}</small></h1>
-    <span>학급 코드 <span class="code">${esc(d.class.code)}</span></span>
-    <button class="t-btn sm" id="copy">학생 안내 문구 복사</button><button class="t-btn sm" id="out">로그아웃</button></header>`));
-  const wrap = h(`<div class="t-wrap"><nav class="t-nav">${NAV.map(([id, l]) => `<button data-t="${id}" ${id === tab ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav><div id="pane"></div></div>`);
+  root.appendChild(h(`<header class="t-top"><img class="mark" src="/assets/logo_icon.png" alt=""><h1>${esc(d.class.name)}<small>${esc(d.class.school || '')} · 용기내 챌린지 관리실</small></h1>
+    <span class="codebox">반 코드 <span class="code">${esc(d.class.code)}</span></span>
+    <span class="t-acts"><button class="t-btn sm" id="copy"><img src="/assets/icons/pencil.png" alt="">안내 문구 복사</button><button class="t-btn sm" id="out"><img src="/assets/icons/exit.png" alt="">로그아웃</button></span></header>`));
+  root.appendChild(h(`<div class="t-navbar"><nav class="t-nav">${NAV.map(([id, l, ic]) => `<button data-t="${id}" ${id === tab ? 'aria-current="page"' : ''}><img src="/assets/icons/${ic}.png" alt="">${l}</button>`).join('')}</nav></div>`));
+  const wrap = h(`<div class="t-wrap"><div id="pane"></div></div>`);
   root.appendChild(wrap);
-  wrap.querySelectorAll('.t-nav button').forEach((b) => b.addEventListener('click', () => renderDash(b.dataset.t)));
+  root.querySelectorAll('.t-nav button').forEach((b) => b.addEventListener('click', () => renderDash(b.dataset.t)));
   root.querySelector('#out').addEventListener('click', async () => { await api.post('/api/logout', { role: 'teacher' }).catch(() => {}); renderEntry(); });
   root.querySelector('#copy').addEventListener('click', async () => {
     const txt = `[용기내 챌린지] 휴대폰으로 ${joinUrl(d.class.code)} 에 들어가서 [활동 시작] → 반 코드 ${d.class.code} → 내 이름 고르기`;
@@ -160,29 +162,29 @@ function paneHome(pane) {
   const todayRec = d.records.filter((r) => r.date === d.today && r.status !== 'excused').length;
   const isDay = d.days.includes(d.today);
   pane.innerHTML = `
-    ${d.survey_ready && !d.teacher_feedback ? `<div class="t-msg info">활동 3일차가 지났어요! <button class="t-btn sm yel" id="tsv">선생님 만족도 조사 참여하기</button> <span class="t-help">(결과는 프로그램 제작자만 봐요)</span></div>` : ''}
-    <div class="t-card code-card">
+    ${d.survey_ready && !d.teacher_feedback ? `<div class="t-msg info">활동 3일차가 지났어요! <button class="t-btn sm yel" id="tsv"><span>선생님 만족도 조사 참여하기</span></button> <span class="t-help">(결과는 프로그램 제작자만 봐요)</span></div>` : ''}
+    <div class="t-card code-card"><div class="in">
       <div class="code-main">
-        <h2>학생 입장 안내</h2>
+        <h2 style="--ico:url(/assets/icons/map_flag.png)">학생 입장 안내</h2>
         <p class="t-help" style="margin:0">학생은 주소에 들어가 <b>반 코드</b>를 넣고 <b>자기 이름</b>만 고르면 입장해요. (비밀번호 없음)</p>
         <div class="big-code" id="bigCode">${esc(d.class.code)}</div>
-        <div class="t-row" id="codeView"><button class="t-btn" id="codeEdit">반 코드 바꾸기</button><button class="t-btn" id="copyLink">입장 주소 복사</button><button class="t-btn pri" id="qrBig">QR 크게 보기 (화면에 띄우기)</button></div>
-        <form class="t-row" id="codeForm" hidden><input class="t-in" id="codeIn" maxlength="12" value="${esc(d.class.code)}" style="max-width:220px;font-family:Galmuri11,monospace;font-size:20px;letter-spacing:2px" autocapitalize="characters" aria-label="새 반 코드"><button class="t-btn pri" type="submit">저장</button><button class="t-btn" type="button" id="codeCancel">취소</button></form>
+        <div class="t-row" id="codeView"><button class="t-btn" id="codeEdit">반 코드 바꾸기</button><button class="t-btn" id="copyLink">입장 주소 복사</button><button class="t-btn pri" id="qrBig"><span>QR 크게 보기 (화면에 띄우기)</span></button></div>
+        <form class="t-row" id="codeForm" hidden><input class="t-in" id="codeIn" maxlength="12" value="${esc(d.class.code)}" style="max-width:220px;font-family:Galmuri11,monospace;font-size:20px;letter-spacing:2px" autocapitalize="characters" aria-label="새 반 코드"><button class="t-btn pri" type="submit"><span>저장</span></button><button class="t-btn" type="button" id="codeCancel">취소</button></form>
         <div id="codeMsg"></div>
         <p class="t-help">영어·숫자 4~12자. 바꾸면 예전 코드로는 입장할 수 없지만, 이미 들어온 학생은 그대로 이어서 해요. 관리실 로그인도 새 코드로 해 주세요.</p>
         <p class="t-help" style="word-break:break-all">입장 주소: ${esc(joinUrl(d.class.code))}</p>
       </div>
       <div class="code-qr" id="qrBox" title="휴대폰 카메라로 비추면 입장 화면이 열려요">${qrSvg(joinUrl(d.class.code))}</div>
-    </div>
+    </div></div>
     <div class="t-grid">
-      <div class="t-stat"><b>${active.length}명</b><span>참여 학생 (최대 ${MAX_STUDENTS}명)</span></div>
-      <div class="t-stat"><b>${d.days.length}일</b><span>${d.days.length ? `${fmtDate(d.days[0])} ~ ${fmtDate(d.days[d.days.length - 1])}` : '활동 기간 미설정'}</span></div>
-      <div class="t-stat"><b>${isDay ? `${todayRec}명` : '-'}</b><span>${isDay ? `오늘(${fmtDate(d.today)}) 기록한 학생` : `오늘(${fmtDate(d.today)})은 활동일이 아니에요`}</span></div>
-      <div class="t-stat"><b>${g.percent}%</b><span>우리 반 정원 성장도 · ${STAGE_NAMES[gardenStage(g.percent)]}<br>실천 ${g.yes_total} / 목표 ${g.target}</span></div>
-      <div class="t-stat"><b>${d.students.filter((s) => s.has_reflection).length}명</b><span>최종 소감 완료</span></div>
+      <div class="t-stat"><img class="ico" src="/assets/icons/friends.png" alt=""><b>${active.length}명</b><span>참여 학생 (최대 ${MAX_STUDENTS}명)</span></div>
+      <div class="t-stat"><img class="ico" src="/assets/icons/calendar.png" alt=""><b>${d.days.length}일</b><span>${d.days.length ? `${fmtDate(d.days[0])} ~ ${fmtDate(d.days[d.days.length - 1])}` : '활동 기간 미설정'}</span></div>
+      <div class="t-stat"><img class="ico" src="/assets/icons/tumbler.png" alt=""><b>${isDay ? `${todayRec}명` : '-'}</b><span>${isDay ? `오늘(${fmtDate(d.today)}) 기록한 학생` : `오늘(${fmtDate(d.today)})은 활동일이 아니에요`}</span></div>
+      <div class="t-stat"><img class="ico" src="/assets/icons/garden_tree.png" alt=""><b>${g.percent}%</b><span>우리 반 정원 · ${STAGE_NAMES[gardenStage(g.percent)]} (실천 ${g.yes_total} / 목표 ${g.target})</span><div class="t-meter" aria-hidden="true"><i style="width:${Math.min(100, g.percent)}%"></i></div></div>
+      <div class="t-stat"><img class="ico" src="/assets/icons/medal.png" alt=""><b>${d.students.filter((s) => s.has_reflection).length}명</b><span>최종 소감 완료</span></div>
     </div>
-    <div class="t-card" style="margin-top:14px"><h2>일별 실천·기록 현황표</h2>
-      <div class="legend-t"><span><i class="cell yes">✔</i>실천</span><span><i class="cell no">△</i>다음에 도전(미실천 기록)</span><span><i class="cell exc">결</i>결석·쉬는 날(교사 표시)</span><span><i>·</i>미기록</span><span>칸을 누르면 결석 표시를 넣거나 지울 수 있어요. 학생 이름을 누르면 계획·기록·소감을 볼 수 있어요.</span></div>
+    <div class="t-card" style="margin-top:14px"><h2 style="--ico:url(/assets/icons/stamp_success.png)">일별 실천·기록 현황표</h2>
+      <div class="legend-t"><span><i class="cell yes">${STAMP.yes}</i>실천</span><span><i class="cell no">${STAMP.no}</i>다음에 도전(미실천 기록)</span><span><i class="cell exc">결</i>결석·쉬는 날(교사 표시)</span><span><i>·</i>미기록</span><span>칸을 누르면 결석 표시를 넣거나 지울 수 있어요. 학생 이름을 누르면 계획·기록·소감을 볼 수 있어요.</span></div>
       ${d.orphan_records.length ? `<div class="t-msg info">활동 날짜에서 빠진 날의 기록 ${d.orphan_records.length}건이 삭제되지 않고 보관 중이에요. 그 날짜를 다시 넣으면 다시 집계돼요.</div>` : ''}
       <div class="t-table-wrap"><table class="t-table"><thead><tr><th class="sticky">번호·이름</th>${d.days.map((x, i) => `<th class="c">${i + 1}일차<br><small>${fmtDate(x)}</small></th>`).join('')}<th class="c">실천</th><th class="c">기록</th><th class="c">약속</th><th class="c">소감</th></tr></thead>
       <tbody>${active.map((s) => {
@@ -191,7 +193,7 @@ function paneHome(pane) {
           const r = statusOf(s.id, x);
           if (r && r.status === 'yes') yes++;
           if (r && r.status !== 'excused') rec++;
-          if (r) return `<td class="c"><button class="cell ${ST[r.status][1]}" data-s="${s.id}" data-d="${x}" title="${ST[r.status][2]}${r.shared ? ' · 공유' : ''}${r.has_photo ? ' · 사진' : ''}">${ST[r.status][0]}</button></td>`;
+          if (r) return `<td class="c"><button class="cell ${ST[r.status][1]}" data-s="${s.id}" data-d="${x}" title="${ST[r.status][2]}${r.shared ? ' · 공유' : ''}${r.has_photo ? ' · 사진' : ''}" aria-label="${ST[r.status][2]}">${STAMP[r.status] || ST[r.status][0]}</button></td>`;
           if (x > d.today) return '<td class="c"><span class="cell fut">-</span></td>';
           return `<td class="c"><button class="cell none" data-s="${s.id}" data-d="${x}" title="미기록">·</button></td>`;
         }).join('');
@@ -200,9 +202,9 @@ function paneHome(pane) {
       <tfoot><tr><th class="sticky">실천 / 기록</th>${d.days.map((x) => { const rs = d.records.filter((r) => r.date === x); return `<th class="c">${rs.filter((r) => r.status === 'yes').length}/${rs.filter((r) => r.status !== 'excused').length}</th>`; }).join('')}<th></th><th></th><th></th><th></th></tr></tfoot></table></div>
       ${!active.length ? '<p class="t-help">아직 학생이 없어요. [학생 명단]에서 명단을 붙여 넣어 주세요.</p>' : ''}
     </div>
-    <div class="t-card"><h2>학생 화면 체험하기</h2>
-      <p class="demo-note">시연용 학생으로 학생 화면을 직접 써 볼 수 있어요. <b>모든 날짜가 열려 있고</b>, 시연 기록은 정원 집계·친구 목록·내보내기에 들어가지 않아요. (시연 값)</p>
-      <div class="t-row"><button class="t-btn pri" id="demo">학생 화면 체험하기</button><button class="t-btn warn" id="demoReset">체험 기록 지우기</button></div></div>`;
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/star.png)">학생 화면 체험하기</h2>
+      <div class="t-demo"><img src="/assets/characters/green_wave.png" alt=""><div><p class="demo-note">시연용 학생으로 학생 화면을 직접 써 볼 수 있어요. <b>모든 날짜가 열려 있고</b>, 시연 기록은 정원 집계·친구 목록·내보내기에 들어가지 않아요. (시연 값)</p>
+      <div class="t-row"><button class="t-btn pri" id="demo"><span>학생 화면 체험하기 ▶</span></button><button class="t-btn warn" id="demoReset">체험 기록 지우기</button></div></div></div></div>`;
   // 반 코드 바꾸기 · QR
   const cf = pane.querySelector('#codeForm'), cv = pane.querySelector('#codeView');
   pane.querySelector('#codeEdit').addEventListener('click', () => { cf.hidden = false; cv.hidden = true; pane.querySelector('#codeIn').focus(); });
@@ -254,7 +256,7 @@ function cellMenu(e, b) {
 async function openStudent(id) {
   const r = await api.get(`/api/teacher/students/${id}`);
   const s = r.student;
-  const m = modal(`<h2 style="font-family:Jua;font-weight:400;color:#1d4d22;margin-top:0">${s.number}번 ${esc(s.name)} <small>${esc(s.alias || '')}</small></h2>
+  const m = modal(`<h2 style="--ico:url(/assets/icons/journal.png)">${s.number}번 ${esc(s.name)} <small>${esc(s.alias || '')}</small></h2>
     <h3>지구 지킴이 약속</h3>${r.plan ? `<p><b>이유</b> ${esc(r.plan.reason)}<br><b>방법</b> ${esc(r.plan.method)}<br><b>기억</b> ${esc(r.plan.remember)}</p>` : '<p class="t-help">아직 쓰지 않았어요.</p>'}
     <h3>날짜별 기록</h3><div id="recs"></div>
     <h3>최종 소감</h3>${r.reflection ? `<p><b>기억에 남는 실천</b> ${esc(r.reflection.memorable)}<br><b>어려움과 해결</b> ${esc(r.reflection.difficulty)}<br><b>앞으로의 약속</b> ${esc(r.reflection.promise)}<br><b>친구에게 배운 점</b> ${esc(r.reflection.learned)}</p>` : '<p class="t-help">아직 쓰지 않았어요.</p>'}
@@ -312,13 +314,13 @@ function parseRoster(text) {
 function paneStudents(pane) {
   const d = T.data;
   pane.innerHTML = `
-    <div class="t-card"><h2>명단 붙여 넣기</h2>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/pencil.png)">명단 붙여 넣기</h2>
       <p class="t-help">엑셀·한글 표에서 <b>[번호, 이름]</b> 두 칸을 복사해 붙여 넣으세요. (탭·쉼표·띄어쓰기 모두 가능) 이미 있는 번호는 이름이 바뀌고, 새 번호는 추가돼요. 같은 이름도 괜찮아요. (최대 40명)</p>
       <textarea class="t-in" id="paste" placeholder="1\t김하윤&#10;2\t박지호&#10;3\t이서연"></textarea>
       <div id="prev"></div>
       <div class="t-row"><button class="t-btn" id="check">미리 보기·중복 확인</button><button class="t-btn pri" id="save" disabled>명단 등록</button></div>
     </div>
-    <div class="t-card"><h2>학생 목록 (${d.students.filter((s) => s.active).length}명 참여 중)</h2>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/friends.png)">학생 목록 (${d.students.filter((s) => s.active).length}명 참여 중)</h2>
       <div class="t-row"><button class="t-btn" id="add">학생 한 명 추가</button><span class="t-help">학생은 반 코드를 넣고 이 명단에서 자기 이름을 골라 입장해요.</span></div>
       <div class="t-table-wrap"><table class="t-table"><thead><tr><th>번호</th><th>이름</th><th>텀블러 이름</th><th>캐릭터</th><th>상태</th><th>관리</th></tr></thead><tbody>
       ${d.students.map((s) => `<tr class="${s.active ? '' : 'off'}"><td>${s.number}</td><td>${esc(s.name)}</td><td>${esc(s.alias || '-')}</td><td>${s.avatar ? `<img src="/assets/characters/${s.avatar}_idle.png" alt="${s.avatar}" style="width:28px;height:28px;image-rendering:pixelated">` : '-'}</td>
@@ -356,7 +358,7 @@ function paneStudents(pane) {
   });
   pane.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', async () => {
     const s = d.students.find((x) => x.id === b.dataset.edit);
-    const m = modal(`<h2 style="margin-top:0">학생 정보 수정</h2>
+    const m = modal(`<h2 style="--ico:url(/assets/icons/pencil.png);">학생 정보 수정</h2>
       <label class="t-lb">번호</label><input class="t-in" id="n" type="number" min="1" max="99" value="${s.number}">
       <label class="t-lb">이름</label><input class="t-in" id="nm" maxlength="20" value="${esc(s.name)}">
       <label class="t-lb">텀블러 이름 (부적절한 별명을 고칠 때)</label><input class="t-in" id="al" maxlength="8" value="${esc(s.alias)}">
@@ -380,11 +382,11 @@ function paneDays(pane) {
   const cnt = (date) => d.records.filter((r) => r.date === date).length;
   let excluded = [...(d.class.plan_excluded || [])];
   pane.innerHTML = `
-    <div class="t-card"><h2>현재 활동 날짜 (${d.days.length}일)</h2>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/calendar.png)">현재 활동 날짜 (${d.days.length}일)</h2>
       <div class="t-days">${d.days.map((x, i) => `<div class="t-day ${cnt(x) ? 'rec' : ''}"><b>${i + 1}일차</b><span>${fmtDate(x, { year: false })}</span><small>${cnt(x) ? `기록 ${cnt(x)}` : ''}</small></div>`).join('')}</div>
       <p class="t-help">학생 화면의 모험 지도에 이 날짜 수만큼 미션 지점이 자동으로 생겨요. 5일마다 탐험 구역이 하나씩 늘어나요.</p>
     </div>
-    <div class="t-card"><h2>① 자동으로 만들기</h2>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/map_flag.png)">① 자동으로 만들기</h2>
       <div class="t-grid">
         <div><label class="t-lb" for="st">활동 시작일</label><input class="t-in" type="date" id="st" value="${d.class.plan_start || d.today}"></div>
         <div><label class="t-lb" for="ct">실천 일수 (${MIN_DAYS}~${MAX_DAYS}일)</label><input class="t-in" type="number" id="ct" min="${MIN_DAYS}" max="${MAX_DAYS}" value="${d.days.length || d.class.plan_count || 5}"></div>
@@ -397,7 +399,7 @@ function paneDays(pane) {
       <div id="m1"></div>
       <div class="t-row"><button class="t-btn pri" id="gsave">이 날짜로 저장</button></div>
     </div>
-    <div class="t-card"><h2>② 날짜를 하나씩 고치기</h2>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/pencil.png)">② 날짜를 하나씩 고치기</h2>
       <p class="t-help">실제 활동 날짜를 직접 바꾸거나 더하거나 뺄 수 있어요. 날짜 순서대로 1일차, 2일차…가 매겨져요.</p>
       <div class="t-days" id="ml"></div>
       <div class="t-row"><button class="t-btn" id="madd">날짜 더하기</button></div>
@@ -465,7 +467,7 @@ async function paneRecords(pane) {
   pane.innerHTML = '<div class="t-card"><p class="t-help">불러오는 중…</p></div>';
   const ex = await api.get('/api/teacher/export');
   const d = T.data;
-  pane.innerHTML = `<div class="t-card"><h2>기록 보기</h2>
+  pane.innerHTML = `<div class="t-card"><h2 style="--ico:url(/assets/icons/journal.png)">기록 보기</h2>
     <div class="t-row"><select class="t-in" id="fs" style="max-width:220px"><option value="">학생 전체</option>${ex.students.map((s) => `<option value="${s.id}">${s.number}번 ${esc(s.name)}</option>`).join('')}</select>
     <select class="t-in" id="fd" style="max-width:220px"><option value="">날짜 전체</option>${d.days.map((x, i) => `<option value="${x}">${i + 1}일차 ${fmtDate(x)}</option>`).join('')}</select>
     <label><input type="checkbox" id="fsh"> 친구 공개 글만</label><label><input type="checkbox" id="fph"> 사진 있는 글만</label></div>
@@ -494,14 +496,14 @@ async function paneRecords(pane) {
 
 // ---------------------------------------------------------------- 내보내기·인쇄
 function paneExport(pane) {
-  pane.innerHTML = `<div class="t-card"><h2>내려받기</h2>
+  pane.innerHTML = `<div class="t-card"><h2 style="--ico:url(/assets/icons/save.png)">내려받기</h2>
     <p class="t-help">엑셀에서 바로 열리는 CSV(UTF-8, 한글 깨짐 방지)로 내려받아요. 사진 파일은 포함되지 않아요.</p>
     <div class="t-row"><button class="t-btn pri" id="c1">일별 현황표 CSV</button><button class="t-btn pri" id="c2">전체 기록 CSV</button><button class="t-btn pri" id="c3">계획·최종 소감 CSV</button><button class="t-btn" id="j1">전체 백업 (JSON)</button></div><div id="m"></div></div>
-    <div class="t-card"><h2>인증서 한꺼번에 인쇄</h2>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/medal.png)">인증서 한꺼번에 인쇄</h2>
       <div class="t-row"><label><input type="radio" name="who" value="done" checked> 최종 소감을 쓴 학생</label><label><input type="radio" name="who" value="all"> 모든 참여 학생</label></div>
       <div class="t-row"><label><input type="checkbox" id="nm" checked> 인증서에 실명 넣기</label></div>
       <div class="t-row"><button class="t-btn yel" id="cert">인증서 만들어 인쇄하기</button></div><div id="cm"></div></div>
-    <div class="t-card"><h2>개인정보 보관 안내</h2><p class="t-help">학생 이름·기록·사진은 이 학급에만 보관되며 다른 학급·교사는 볼 수 없어요. 활동이 끝나면 내려받은 뒤 [설정 → 학급 기록 초기화] 또는 [학급 삭제]로 서버에서 지워 주세요. (권장: 활동 종료 후 1개월 이내)</p></div>`;
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/lock.png)">개인정보 보관 안내</h2><p class="t-help">학생 이름·기록·사진은 이 학급에만 보관되며 다른 학급·교사는 볼 수 없어요. 활동이 끝나면 내려받은 뒤 [설정 → 학급 기록 초기화] 또는 [학급 삭제]로 서버에서 지워 주세요. (권장: 활동 종료 후 1개월 이내)</p></div>`;
   const getEx = () => api.get('/api/teacher/export');
   pane.querySelector('#c1').addEventListener('click', async () => {
     const ex = await getEx();
@@ -561,7 +563,7 @@ function paneExport(pane) {
 // ---------------------------------------------------------------- 설정
 function paneSettings(pane) {
   const c = T.data.class;
-  pane.innerHTML = `<div class="t-card"><h2>학급 설정</h2>
+  pane.innerHTML = `<div class="t-card"><h2 style="--ico:url(/assets/icons/settings.png)">학급 설정</h2>
       <label class="t-lb" for="nm">학급 이름</label><input class="t-in" id="nm" maxlength="40" value="${esc(c.name)}">
       <label class="t-lb" for="ti">프로그램 이름</label><input class="t-in" id="ti" maxlength="40" value="${esc(c.title)}" placeholder="${esc(DEFAULT_TITLE)}">
       <label class="t-lb" for="sc">학교 이름</label><input class="t-in" id="sc" maxlength="40" value="${esc(c.school || '')}">
@@ -570,16 +572,16 @@ function paneSettings(pane) {
       <label><input type="radio" name="fd" value="alias" ${c.feed_display === 'alias' ? 'checked' : ''}> 텀블러 이름(별명)</label><br>
       <label><input type="radio" name="fd" value="number" ${c.feed_display === 'number' ? 'checked' : ''}> 번호 + 텀블러 이름</label>
       <div id="m1"></div><div class="t-row"><button class="t-btn pri" id="s1">설정 저장</button></div></div>
-    <div class="t-card"><h2>비밀번호 바꾸기</h2>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/lock.png)">비밀번호 바꾸기</h2>
       <label class="t-lb" for="p0">지금 비밀번호</label><input class="t-in" id="p0" type="password" autocomplete="current-password">
       <label class="t-lb" for="p1">새 비밀번호 (6자 이상)</label><input class="t-in" id="p1" type="password" autocomplete="new-password">
       <div id="m2"></div><div class="t-row"><button class="t-btn pri" id="s2">비밀번호 바꾸기</button></div></div>
-    <div class="t-card"><h2>선생님 만족도 조사</h2><p class="t-help">${T.data.teacher_feedback ? '응답해 주셔서 고맙습니다. 다시 내면 고쳐져요.' : '사용해 보신 느낌을 알려 주시면 프로그램을 더 좋게 만드는 데 큰 도움이 돼요.'} 학생·선생님 응답은 프로그램 제작자의 전체 관리자 화면에서만 볼 수 있어요.</p><button class="t-btn yel" id="sv">만족도 조사 ${T.data.teacher_feedback ? '다시 내기' : '참여하기'}</button></div>
-    <div class="t-card"><h2 style="color:#b6412b">학급 기록 초기화</h2>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/heart.png)">선생님 만족도 조사</h2><p class="t-help">${T.data.teacher_feedback ? '응답해 주셔서 고맙습니다. 다시 내면 고쳐져요.' : '사용해 보신 느낌을 알려 주시면 프로그램을 더 좋게 만드는 데 큰 도움이 돼요.'} 학생·선생님 응답은 프로그램 제작자의 전체 관리자 화면에서만 볼 수 있어요.</p><button class="t-btn yel" id="sv">만족도 조사 ${T.data.teacher_feedback ? '다시 내기' : '참여하기'}</button></div>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/stamp_not_recorded.png);color:#b6412b">학급 기록 초기화</h2>
       <p class="t-help">학생 명단·반 코드·활동 날짜는 그대로 두고, 모든 학생의 약속·기록·사진·응원·소감·캐릭터를 지워요. <b>먼저 [내보내기·인쇄]에서 내려받아 주세요.</b> 되돌릴 수 없어요.</p>
       <label class="t-lb" for="rc">확인을 위해 "초기화"라고 적어 주세요</label><input class="t-in" id="rc" style="max-width:240px">
       <div id="m3"></div><div class="t-row"><button class="t-btn warn pri" id="s3">기록 초기화</button></div></div>
-    <div class="t-card"><h2 style="color:#b6412b">학급 삭제</h2>
+    <div class="t-card"><h2 style="--ico:url(/assets/icons/exit.png);color:#b6412b">학급 삭제</h2>
       <p class="t-help">학급과 학생 명단, 모든 기록·사진을 서버에서 완전히 지워요. 학년 말이나 활동이 끝난 뒤 개인정보를 지울 때 사용해 주세요.</p>
       <label class="t-lb" for="dc">확인을 위해 학급 이름(${esc(c.name)})을 똑같이 적어 주세요</label><input class="t-in" id="dc" style="max-width:320px">
       <div id="m4"></div><div class="t-row"><button class="t-btn warn pri" id="s4">학급 삭제</button></div></div>`;
@@ -611,7 +613,7 @@ function paneSettings(pane) {
 function teacherSurvey() {
   const sv = SURVEYS.teacher;
   const prev = T.data.teacher_feedback || { answers: [], comment: '' };
-  const m = modal(`<h2 style="margin-top:0">${sv.title}</h2><p class="t-help">${sv.intro}</p>
+  const m = modal(`<h2 style="--ico:url(/assets/icons/heart.png);">${sv.title}</h2><p class="t-help">${sv.intro}</p>
     ${sv.questions.map((q, i) => `<label class="t-lb">${i + 1}. ${esc(q)}</label><div class="t-row">${[5, 4, 3, 2, 1].map((v) => `<label><input type="radio" name="q${i}" value="${v}" ${prev.answers[i] === v ? 'checked' : ''}> ${['', '전혀 아니다', '아니다', '보통', '그렇다', '매우 그렇다'][v]}</label>`).join('')}</div>`).join('')}
     <label class="t-lb">${sv.commentLabel}</label><textarea class="t-in" id="cm" maxlength="500">${esc(prev.comment)}</textarea><div id="m"></div>
     <div class="t-row"><button class="t-btn pri" id="ok">보내기</button></div>`);

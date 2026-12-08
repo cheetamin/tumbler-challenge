@@ -1,0 +1,19 @@
+# 용기내 챌린지: 지구 지킴이의 모험 — Cloudflare Workers 설정
+name = "tumbler-challenge"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tumbler-challenge-db"
+database_id = "64c5f949-92d9-4c53-81a6-639d7acddcc2"
+migrations_dir = "migrations"
+
+[observability]
+enabled = true

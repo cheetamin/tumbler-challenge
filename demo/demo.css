@@ -1,0 +1,8 @@
+.demo-bar { position: fixed; left: 0; right: 0; top: 0; z-index: 1000; height: 26px; overflow: hidden; background: #ffe066; color: #4a3800;
+  font: 700 11.5px/26px system-ui, sans-serif; padding: 0 6px; display: flex; align-items: center; gap: 6px; white-space: nowrap; box-shadow: 0 2px 0 #c9a400; }
+.demo-bar code { background: #fff; padding: 0 3px; }
+.demo-bar span { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.demo-bar button { border: 1px solid #8a6d00; background: #fff8d6; font: inherit; line-height: 18px; padding: 0 5px; cursor: pointer; }
+body.has-demo { padding-top: 26px; }
+body.has-demo #game { height: calc(100vh - 26px); height: calc(100dvh - 26px); }
+body.has-demo .t-top { top: 26px; }

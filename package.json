@@ -1,0 +1,22 @@
+{
+  "name": "tumbler-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "용기내 챌린지: 지구 지킴이의 모험 — 학교 텀블러 사용 실천 기록 웹앱",
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "deploy": "wrangler deploy",
+    "test:api": "node tests/api.test.mjs",
+    "build:demo": "node scripts/build-demo.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/jua": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "galmuri": "^2.40.3",
+    "sql.js": "^1.10.3",
+    "wrangler": "^4.171.1"
+  }
+}

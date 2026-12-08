@@ -29,13 +29,13 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: #173d1c; }
+html, body { margin: 0; height: 100%; background: #000; }
 body {
   font-family: var(--f-body); color: var(--ink); font-size: 16px; line-height: 1.5;
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
-  background: #173d1c url('../assets/backgrounds/map_square.webp') center / cover fixed;
+  background: #000;
 }
-body.game-body::before { content: ''; position: fixed; inset: 0; background: rgba(15, 45, 20, .72); }
+body.game-body { background: #000; }
 button, input, textarea, select { font: inherit; color: inherit; }
 img { -webkit-user-drag: none; user-select: none; }
 .spr, .ico, .world { image-rendering: pixelated; image-rendering: crisp-edges; }
@@ -44,7 +44,7 @@ img { -webkit-user-drag: none; user-select: none; }
 /* ---------------------------------------------------------------- 앱 틀 (PC 에서는 가운데 모바일 레이아웃) */
 #game {
   position: relative; max-width: 480px; margin: 0 auto; height: 100vh; height: 100dvh; overflow: hidden;
-  background: var(--forest-mid); box-shadow: 0 0 0 4px var(--forest-dark), 0 0 40px rgba(0, 0, 0, .5);
+  background: var(--forest-mid); box-shadow: none;
 }
 .scr { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .scr-bg { position: absolute; inset: 0; background-position: center top; background-size: cover; background-repeat: no-repeat; z-index: 0; }

@@ -6,6 +6,7 @@ import { buildMap, stampFor } from './map.js';
 import { drawCertificate, downloadCanvas, printImages } from './cert.js';
 import {
   AVATARS, TIMES, LIMITS, MISSION, DEFAULT_TITLE, SURVEYS, checkAlias, fmtDate, fmtDateLong, sceneFor, gardenStage, STAGE_NAMES,
+  setupCodeInput,
 } from './shared.js';
 
 const A = (p) => `/assets/${p}`;
@@ -222,8 +223,8 @@ routes.entry = () => {
   const found = sc.querySelector('#found');
   const goBtn = sc.querySelector('#go');
   let cls = null;
+  setupCodeInput(codeEl); // 한글 자판으로 쳐도 영어로 (ㅎㄱㄷ두 → GREEN)
   codeEl.addEventListener('input', () => {
-    codeEl.value = codeEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (cls) { cls = null; found.innerHTML = ''; goBtn.querySelector('span').textContent = '우리 반 찾기'; }
   });
   const form = sc.querySelector('#f1');

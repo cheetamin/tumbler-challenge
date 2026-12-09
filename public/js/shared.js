@@ -144,3 +144,54 @@ export const REGIONS = [
   ['', '전체'], ['B10', '서울'], ['C10', '부산'], ['D10', '대구'], ['E10', '인천'], ['F10', '광주'], ['G10', '대전'], ['H10', '울산'], ['I10', '세종'],
   ['J10', '경기'], ['K10', '강원'], ['M10', '충북'], ['N10', '충남'], ['P10', '전북'], ['Q10', '전남'], ['R10', '경북'], ['S10', '경남'], ['T10', '제주'],
 ];
+
+// ---------------------------------------------------------------- 반 코드 입력: 한글 자판으로 쳐도 영어로
+// 웹 페이지는 컴퓨터의 한/영 키를 직접 바꿀 수 없어서,
+// ① 휴대폰 자판이 영어로 열리도록 알려 주고 ② 한글로 쳐진 글자는 같은 자리의 영어 자판 글자로 바꿔 줍니다.
+//    (두벌식 기준: ㅎㄱㄷ두 → GREEN, 햐 → GI)
+const CHO = 'rRseEfaqQtTdwWczxvg';
+const JUNG = ['k', 'o', 'i', 'O', 'j', 'p', 'u', 'P', 'h', 'hk', 'ho', 'hl', 'y', 'n', 'nj', 'np', 'nl', 'b', 'm', 'ml', 'l'];
+const JONG = ['', 'r', 'R', 'rt', 's', 'sw', 'sg', 'e', 'f', 'fr', 'fa', 'fq', 'ft', 'fx', 'fv', 'fg', 'a', 'q', 'qt', 't', 'T', 'd', 'w', 'c', 'z', 'x', 'v', 'g'];
+// 낱자 (ㄱ~ㅣ, U+3131~U+3163)
+const JAMO = { 'ㄱ': 'r', 'ㄲ': 'R', 'ㄳ': 'rt', 'ㄴ': 's', 'ㄵ': 'sw', 'ㄶ': 'sg', 'ㄷ': 'e', 'ㄸ': 'E', 'ㄹ': 'f', 'ㄺ': 'fr', 'ㄻ': 'fa', 'ㄼ': 'fq', 'ㄽ': 'ft', 'ㄾ': 'fx', 'ㄿ': 'fv', 'ㅀ': 'fg', 'ㅁ': 'a', 'ㅂ': 'q', 'ㅃ': 'Q', 'ㅄ': 'qt', 'ㅅ': 't', 'ㅆ': 'T', 'ㅇ': 'd', 'ㅈ': 'w', 'ㅉ': 'W', 'ㅊ': 'c', 'ㅋ': 'z', 'ㅌ': 'x', 'ㅍ': 'v', 'ㅎ': 'g',
+  'ㅏ': 'k', 'ㅐ': 'o', 'ㅑ': 'i', 'ㅒ': 'O', 'ㅓ': 'j', 'ㅔ': 'p', 'ㅕ': 'u', 'ㅖ': 'P', 'ㅗ': 'h', 'ㅘ': 'hk', 'ㅙ': 'ho', 'ㅚ': 'hl', 'ㅛ': 'y', 'ㅜ': 'n', 'ㅝ': 'nj', 'ㅞ': 'np', 'ㅟ': 'nl', 'ㅠ': 'b', 'ㅡ': 'm', 'ㅢ': 'ml', 'ㅣ': 'l' };
+export function hangulToKeys(str) {
+  let out = '';
+  for (const ch of String(str)) {
+    const c = ch.charCodeAt(0);
+    if (c >= 0xac00 && c <= 0xd7a3) {
+      const i = c - 0xac00;
+      out += CHO[Math.floor(i / 588)] + JUNG[Math.floor((i % 588) / 28)] + JONG[i % 28];
+    } else out += JAMO[ch] ?? ch;
+  }
+  return out;
+}
+/** 반 코드처럼 영어 대문자·숫자만 받는 칸 */
+export function cleanCode(str, max = 12) {
+  return hangulToKeys(str).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, max);
+}
+export function setupCodeInput(el, { max = 12, onChange } = {}) {
+  if (!el) return;
+  el.setAttribute('lang', 'en');
+  el.setAttribute('inputmode', 'email'); // 대부분의 휴대폰 자판이 영어 배열로 열림
+  el.setAttribute('autocapitalize', 'characters');
+  el.setAttribute('autocorrect', 'off');
+  el.setAttribute('spellcheck', 'false');
+  el.style.imeMode = 'disabled'; // 지원하는 브라우저에서는 한글 입력을 막음
+  let composing = false;
+  const fix = () => {
+    const v = cleanCode(el.value, max);
+    if (v !== el.value) {
+      const atEnd = el.selectionStart === el.value.length;
+      el.value = v;
+      if (atEnd) try { el.setSelectionRange(v.length, v.length); } catch { /* 무시 */ }
+    }
+    if (onChange) onChange(v);
+  };
+  el.addEventListener('compositionstart', () => { composing = true; });
+  el.addEventListener('compositionend', () => { composing = false; setTimeout(fix, 0); });
+  el.addEventListener('input', (e) => { if (!composing && !e.isComposing) fix(); });
+  el.addEventListener('blur', fix);
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter') fix(); });
+  fix();
+}

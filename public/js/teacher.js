@@ -2,6 +2,7 @@
 import { api, esc } from './api.js';
 import {
   REGIONS, MIN_DAYS, MAX_DAYS, MAX_STUDENTS, generateDates, fmtDate, isDate, addDays, kstDate, SURVEYS, DEFAULT_TITLE, gardenStage, STAGE_NAMES,
+  setupCodeInput,
 } from './shared.js';
 import { drawCertificate } from './cert.js';
 
@@ -87,6 +88,7 @@ function renderEntry(mode = 'login') {
       <label class="t-lb" for="code">학급 코드</label><input class="t-in" id="code" autocapitalize="characters" autocomplete="username" required>
       <label class="t-lb" for="pw">선생님 비밀번호</label><input class="t-in" id="pw" type="password" autocomplete="current-password" required>
       <div id="m"></div><div class="t-row" style="justify-content:center"><button class="t-btn pri" type="submit" style="min-width:220px"><span>관리실 들어가기 ▶</span></button></div></form>`;
+    setupCodeInput(box.querySelector('#code'), { max: 12 });
     box.querySelector('#f').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
@@ -110,7 +112,7 @@ function renderEntry(mode = 'login') {
     <p class="t-help">학급 코드 + 비밀번호로 언제든 관리실에 들어올 수 있어요. 비밀번호는 서버에 암호화되어 저장되며 되찾을 수 없으니 꼭 기억해 주세요.</p>
     <div id="m"></div><div class="t-row" style="justify-content:center"><button class="t-btn pri" type="submit" style="min-width:220px"><span>학급 만들기 ▶</span></button></div></form>`;
   const sl = box.querySelector('#sl');
-  box.querySelector('#cc').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+  setupCodeInput(box.querySelector('#cc'), { max: 12 });
   async function search() {
     const q = box.querySelector('#q').value.trim();
     if (q.length < 2) return msg(sl, '학교 이름을 두 글자 이상 넣어 주세요.');
@@ -233,7 +235,7 @@ function paneHome(pane) {
   const cf = pane.querySelector('#codeForm'), cv = pane.querySelector('#codeView');
   pane.querySelector('#codeEdit').addEventListener('click', () => { cf.hidden = false; cv.hidden = true; pane.querySelector('#codeIn').focus(); });
   pane.querySelector('#codeCancel').addEventListener('click', () => { cf.hidden = true; cv.hidden = false; });
-  pane.querySelector('#codeIn').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+  setupCodeInput(pane.querySelector('#codeIn'), { max: 12 });
   cf.addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
